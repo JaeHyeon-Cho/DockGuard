@@ -1,0 +1,12 @@
+// 이 파일을 Local.xcconfig로 복사한 뒤 자기 팀 ID를 적는다.
+//
+// 팀 ID 확인: Xcode → Settings → Accounts에서 Apple Account를 추가하고
+// Manage Certificates…에서 "Apple Development" 인증서를 만든 다음,
+// 터미널에서 아래 명령을 실행하면 OU= 뒤에 나오는 10자리가 팀 ID다.
+//
+//   security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject
+//
+// 무료 Apple ID(Personal Team)로도 된다.
+
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM = XXXXXXXXXX

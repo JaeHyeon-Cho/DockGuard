@@ -1,0 +1,8 @@
+build/
+dist/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+
+# 내 서명 설정 (팀 ID) — Config/Local.xcconfig.example 참고
+Config/Local.xcconfig
