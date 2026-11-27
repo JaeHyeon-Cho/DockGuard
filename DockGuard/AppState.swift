@@ -60,6 +60,18 @@ final class AppState {
         return at != target
     }
 
+    /// 단축키(⌃⌥⌘D)로 "Dock 고정" 켜기/끄기
+    var hotKeyEnabled: Bool {
+        didSet {
+            guard loaded else { return }
+            defaults.set(hotKeyEnabled, forKey: Keys.hotKeyEnabled)
+            updateHotKey()
+        }
+    }
+    /// 단축키를 켰는데 등록하지 못했을 때 true (다른 앱이 같은 조합을 씀 등)
+    private(set) var hotKeyFailed = false
+    private var hotKey: HotKey?
+
     /// 대상이 바뀌거나 모니터 조합이 바뀌면 Dock을 자동으로 대상 모니터로 옮긴다
     var autoMoveDock: Bool {
         didSet {
@@ -102,6 +114,7 @@ final class AppState {
         /// 막을 때 아래 끝에서 추가로 띄울 거리(pt). 메뉴에는 없고 `defaults write`로만 바꾼다 (다음 실행부터 적용).
         static let edgeMargin = "edgeMargin"
         static let autoMoveDock = "autoMoveDock"
+        static let hotKeyEnabled = "hotKeyEnabled"
     }
 
     /// 지금 적용 중인 여백 (진단 정보 표시용)
@@ -114,9 +127,10 @@ final class AppState {
     private var displayWatcher: DisplayWatcher?
 
     init() {
-        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
+        hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
         if defaults.object(forKey: Keys.edgeMargin) != nil {
             let r = CursorGuard.marginRange
@@ -132,6 +146,7 @@ final class AppState {
 
         Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public) · 여백 \(self.edgeMargin, privacy: .public)pt · Dock 위치 \(self.dockOrientation.rawValue, privacy: .public)")
         updateLayout()
+        updateHotKey()
         permissions.requestIfFirstLaunch()
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -192,6 +207,22 @@ final class AppState {
             모니터 \(self.displays.count, privacy: .public)대 · 대상: \(targetName, privacy: .public) \
             · 막는 구간 \(described, privacy: .public)
             """)
+    }
+
+    // MARK: 단축키
+
+    private func updateHotKey() {
+        hotKey?.unregister()
+        hotKey = nil
+        hotKeyFailed = false
+        guard hotKeyEnabled else { return }
+        hotKey = HotKey { [weak self] in
+            guard let self else { return }
+            self.enabled.toggle()
+            Log.app.notice("단축키 \(HotKey.defaultLabel, privacy: .public) → 막기 \(self.enabled ? "켬" : "끔", privacy: .public)")
+        }
+        hotKeyFailed = hotKey == nil
+        Log.app.notice("단축키 \(HotKey.defaultLabel, privacy: .public) \(self.hotKeyFailed ? "등록 실패" : "등록", privacy: .public)")
     }
 
     // MARK: Dock 위치 · 옮기기

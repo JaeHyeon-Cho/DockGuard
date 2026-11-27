@@ -12,6 +12,7 @@ macOS는 Dock이 없는 모니터의 아래쪽 끝에 커서를 대고 있으면
 - 모니터 연결·해제·배치 변경을 감지해서 자동으로 다시 계산
 - 잠자기에서 깨어난 뒤, 권한이 바뀐 뒤에도 자동 복구
 - 로그인 시 자동 실행
+- 단축키 ⌃⌥⌘D로 켜기/끄기 (기본 꺼짐, 메뉴에서 켬)
 - Dock을 대상 모니터로 옮기기 — 버튼으로, 또는 앱 시작·대상 변경·모니터 변경 때 자동으로 (마우스를 쓰는 중이면 손을 뗄 때까지 기다림, 옵션으로 끌 수 있음)
 - Dock이 화면 옆에 있거나 "Dock 고정"을 끄면 커서 감시를 멈춤 (마우스 이동을 아예 받지 않음)
 - 메뉴 막대 아이콘만 있는 작은 앱 (Dock 아이콘 없음, 외부 라이브러리 없음)
@@ -78,6 +79,7 @@ Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
 ## 개인정보
 
 - 이벤트 탭은 마우스 **이동과 드래그**만 받습니다. 키보드 입력과 클릭은 보지 않습니다.
+- 단축키는 시스템의 전역 단축키 등록(`RegisterEventHotKey`)을 써서, 그 조합이 눌렸다는 알림만 받습니다. 다른 키 입력은 보지 않습니다.
 - 네트워크를 쓰지 않습니다.
 - 저장하는 것은 켜기/끄기와 고른 모니터의 식별자뿐입니다 (`UserDefaults`).
 - Release 빌드는 Hardened Runtime을 켜서, 다른 프로세스가 코드를 주입해 손쉬운 사용 권한을 빌려 쓰지 못하게 합니다.
@@ -108,6 +110,9 @@ Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
 | `DockGuard/DisplayWatcher.swift` | 모니터 변경 감지 |
 | `DockGuard/Permissions.swift` | 손쉬운 사용 권한 확인·요청 |
 | `DockGuard/LoginItem.swift` | 로그인 시 자동 실행 |
+| `DockGuard/DockSettings.swift` | Dock 위치(아래·왼쪽·오른쪽) 읽기 |
+| `DockGuard/DockMover.swift` | Dock이 있는 모니터 찾기, Dock 옮기기 |
+| `DockGuard/HotKey.swift` | 전역 단축키 |
 | `Config/` | 서명 설정 (`Signing.xcconfig`, `Local.xcconfig.example`) |
 | `DockGuardTests/` | 구간 계산·대상 결정 단위 테스트 |
 

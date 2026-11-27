@@ -42,6 +42,10 @@ struct MenuContent: View {
         }
 
         Divider()
+        Toggle("단축키 \(HotKey.defaultLabel)로 Dock 고정 켜기/끄기", isOn: $state.hotKeyEnabled)
+        if state.hotKeyFailed {
+            Text("⚠️ \(HotKey.defaultLabel)를 다른 앱이 쓰고 있어 등록하지 못했어요")
+        }
         Toggle("로그인 시 자동 실행", isOn: Binding(
             get: { state.loginItem.isEnabled || state.loginItem.needsApproval },
             set: { state.loginItem.setEnabled($0) }
