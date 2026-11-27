@@ -312,6 +312,12 @@ dock-guard/
    - ✅ **2026-11-27 구현** — `HotKey.swift` (Carbon `RegisterEventHotKey`, `kEventHotKeyExclusive`). 메뉴 토글 "단축키 ⌃⌥⌘D로 Dock 고정 켜기/끄기"(기본 꺼짐, `hotKeyEnabled`), 등록 실패 시 메뉴에 표시. 누르면 "Dock 고정" 토글 → 메뉴 막대 아이콘으로 상태 확인. README(영·한) 반영.
    - ✅ 단축키 켜기·누르기(아이콘·막기 전환)·끄기 수동 확인
 6. **E 나머지** — 테스트 추가, 로그인 항목 읽기 시점, 크기.
+   - ✅ **2026-11-27 구현**
+     - 탭 상태·세대 번호 로직을 순수 타입 `TapControl<Handle>`로 분리 (`CursorGuard`는 잠금 안에서 이걸 쓰고, 실제 탭 조작은 돌려받은 핸들로 잠금 밖에서). 상태 전환 테스트 7개.
+     - `AppState(defaults:)`로 설정 저장소 주입, 테스트 호스트에서는 탭·단축키·Dock 옮기기·권한 요청을 하지 않음. 설정 저장·여백 범위 테스트 3개. → 테스트 33개.
+     - 로그인 항목 상태는 2초마다 대신 메뉴를 열 때(`NSMenu.didBeginTrackingNotification`) 읽음.
+     - Release 크기: `DEAD_CODE_STRIPPING`·`DEPLOYMENT_POSTPROCESSING`(심볼 제거)·`-Osize` → 실행 파일 943 KB → **554 KB** (앱 936 → 556 KB, Universal 유지). 서명·Hardened Runtime 그대로.
+   - ✅ 메뉴를 열 때 로그인 항목 상태가 맞게 보임, 작아진 빌드가 평소처럼 동작함 (막기·단축키·Dock 옮기기, 수동 확인)
 7. **F** — 개인 인증서로 서명 전환 확인 → `UpdateChecker` + 테스트 → 메뉴 → README 개인정보 수정. (저장소가 Public일 때만)
 8. **전체 점검** (8장과 같은 방식: 서명·권한·동시성·네트워크) → 9.5 체크리스트.
 9. **배포** — 버전 0.2, README 갱신(제한 사항·새 기능·설치는 Releases에서), 개인 인증서로 빌드한 zip + SHA-256을 GitHub Release `v0.2`로 올림.

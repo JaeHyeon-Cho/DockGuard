@@ -105,7 +105,9 @@ final class AppState {
 
     // MARK: -
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
+    /// 단위 테스트 호스트로 실행 중인지. 이때는 권한 요청·이벤트 탭·단축키·Dock 옮기기 같은 부작용을 내지 않는다.
+    private let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     private enum Keys {
         static let enabled = "enabled"
         /// 기본 대상: 아직 고른 적 없는 조합에서 이 모니터가 연결돼 있으면 대상으로 쓴다 (5단계에서 저장한 값)
@@ -124,9 +126,12 @@ final class AppState {
     private var loaded = false
     private var timer: Timer?
     private var wakeObserver: NSObjectProtocol?
+    private var menuObserver: NSObjectProtocol?
     private var displayWatcher: DisplayWatcher?
 
-    init() {
+    /// - Parameter defaults: 설정 저장소. 테스트에서는 임시 저장소를 넣는다.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
@@ -141,8 +146,8 @@ final class AppState {
         CursorGuard.enabled.store(enabled, ordering: .relaxed)
         loaded = true
 
-        // 단위 테스트 호스트로 실행될 때는 권한 요청·이벤트 탭을 시작하지 않는다.
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        // 단위 테스트 호스트로 실행될 때는 설정만 읽고 끝낸다 (권한 요청·이벤트 탭·감시를 시작하지 않음).
+        guard !isTestHost else { return }
 
         Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public) · 여백 \(self.edgeMargin, privacy: .public)pt · Dock 위치 \(self.dockOrientation.rawValue, privacy: .public)")
         updateLayout()
@@ -158,6 +163,16 @@ final class AppState {
             MainActor.assumeIsolated {
                 Log.app.notice("잠자기에서 깨어남 → 탭 점검")
                 self?.tick()
+            }
+        }
+        // 메뉴를 열 때 로그인 항목 상태를 다시 읽는다 (시스템 설정에서 바꿨을 수 있음).
+        // 메뉴 막대 메뉴도 NSMenu라서 여는 순간 이 알림이 온다.
+        menuObserver = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.loginItem.refresh()
+                self?.refreshDockLocation()
             }
         }
         displayWatcher = DisplayWatcher(
@@ -212,6 +227,7 @@ final class AppState {
     // MARK: 단축키
 
     private func updateHotKey() {
+        guard !isTestHost else { return }
         hotKey?.unregister()
         hotKey = nil
         hotKeyFailed = false
@@ -246,7 +262,7 @@ final class AppState {
     /// - 실패해도 다시 시도하지 않는다. 다음 계기(대상·모니터 변경)에서만 다시.
     private func scheduleAutoMove(reason: String, delay: Duration = .seconds(1)) {
         autoMoveTask?.cancel()
-        guard autoMoveDock, isGuardNeeded, permissions.isTrusted else { return }
+        guard !isTestHost, autoMoveDock, isGuardNeeded, permissions.isTrusted else { return }
         autoMoveTask = Task {
             try? await Task.sleep(for: delay)  // 모니터 변경 직후에는 Dock이 스스로 자리를 잡을 시간을 준다
             let waitUntil = Date().addingTimeInterval(Self.autoMoveMaxWait)
@@ -288,10 +304,10 @@ final class AppState {
     private var tickCount = 0
 
     private func tick() {
+        guard !isTestHost else { return }
         permissions.refresh()
         tickCount += 1
         if tickCount % 4 == 0 {  // 2초마다 (시스템 설정에서 바꿨을 수 있음)
-            loginItem.refresh()
             refreshDockLocation()
             let orientation = DockSettings.orientation()
             if orientation != dockOrientation {
