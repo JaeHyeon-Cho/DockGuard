@@ -87,6 +87,8 @@ nonisolated enum CursorGuard {
     static let margin = Mutex<Double>(defaultMargin)
 
     static let enabled = Atomic<Bool>(true)
+    /// Dock을 옮기는 동안 잠시 막지 않음. `enabled`(사용자 설정)와 따로 둬서 서로 덮어쓰지 않게 한다.
+    static let paused = Atomic<Bool>(false)
     static let eventCount = Atomic<Int>(0)
     static let blockCount = Atomic<Int>(0)
     static let reenableCount = Atomic<Int>(0)
@@ -225,7 +227,7 @@ nonisolated enum CursorGuard {
         }
 
         eventCount.add(1, ordering: .relaxed)
-        guard enabled.load(ordering: .relaxed) else { return }
+        guard enabled.load(ordering: .relaxed), !paused.load(ordering: .relaxed) else { return }
         let location = event.location
         let currentMargin = margin.withLock { $0 }
         guard let fixed = edges.withLock({ clamped(location, edges: $0, margin: currentMargin) }) else { return }

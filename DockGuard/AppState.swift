@@ -262,7 +262,8 @@ final class AppState {
         Task {
             let result = await UpdateChecker.check()
             updateStatus = .result(result)
-            defaults.set(Date(), forKey: Keys.lastUpdateCheck)
+            // 확인에 성공했을 때만 시각을 남긴다. 실패하면 자동 확인이 다음 1시간 점검 때 다시 시도한다.
+            if case .failed = result {} else { defaults.set(Date(), forKey: Keys.lastUpdateCheck) }
             Log.app.notice("업데이트 확인: \(String(describing: result), privacy: .public)")
         }
     }

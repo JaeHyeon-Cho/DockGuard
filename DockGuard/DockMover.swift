@@ -112,11 +112,10 @@ enum DockMover {
 
         isRunning = true
         let originalCursor = CGEvent(source: nil)?.location
-        let wasEnabled = CursorGuard.enabled.load(ordering: .relaxed)
-        CursorGuard.enabled.store(false, ordering: .relaxed)
+        CursorGuard.paused.store(true, ordering: .relaxed)  // 사용자 설정(enabled)은 건드리지 않는다
         defer {
             if let originalCursor { CGWarpMouseCursorPosition(originalCursor) }
-            CursorGuard.enabled.store(wasEnabled, ordering: .relaxed)
+            CursorGuard.paused.store(false, ordering: .relaxed)
             isRunning = false
         }
 

@@ -74,7 +74,7 @@ struct MenuContent: View {
         diagnostics
 
         Divider()
-        Button("DockGuard \(UpdateChecker.currentVersion) 종료") { NSApp.terminate(nil) }
+        Button("DockGuard 종료") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
@@ -96,6 +96,7 @@ struct MenuContent: View {
 
     private var diagnostics: some View {
         Menu("진단 정보") {
+            Text("DockGuard \(UpdateChecker.currentVersion)")
             Text("커서 감시: \(tapStateText)")
             Text("받은 이벤트 \(state.stats.events) · 막은 횟수 \(state.stats.blocks)")
             Text("탭 재활성화 \(state.stats.reenables) · 탭 재생성 \(state.stats.restarts)")
