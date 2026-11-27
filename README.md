@@ -1,97 +1,133 @@
 # DockGuard
 
-모니터를 여러 대 쓸 때 Dock이 다른 모니터로 넘어가지 않게, 정해 둔 모니터에만 고정해 주는 macOS 메뉴 막대 앱입니다.
+**English** | [한국어](README.ko.md)
 
-macOS는 Dock이 없는 모니터의 아래쪽 끝에 커서를 대고 있으면 Dock을 그 모니터로 옮깁니다. DockGuard는 그런 모니터에서 커서가 아래쪽 끝에 닿지 못하게 1pt 위에서 멈춥니다. 모니터 사이를 오가는 통로(바로 아래에 다른 모니터가 붙어 있는 구간)는 막지 않습니다.
+A tiny macOS menu bar app that keeps the Dock pinned to one display on multi-monitor setups.
 
-## 기능
+macOS moves the Dock to another display when you hold the pointer against the bottom edge of a display that doesn't have the Dock. DockGuard stops the pointer 1 pt above that edge on every display except the one you chose, so the Dock never moves. Passages between displays (parts of an edge where another display sits directly below) are left open.
 
-- Dock을 둘 모니터 선택 — 연결된 모니터 조합마다 따로 기억합니다 (예: 노트북 덮개를 닫았을 때와 열었을 때)
-- 모니터 연결·해제·배치 변경을 감지해서 자동으로 다시 계산
-- 잠자기에서 깨어난 뒤, 권한이 바뀐 뒤에도 자동 복구
-- 로그인 시 자동 실행
-- 메뉴 막대 아이콘만 있는 작은 앱 (Dock 아이콘 없음, 외부 라이브러리 없음)
+## Features
 
-## 필요한 환경
+- Choose which display keeps the Dock — remembered separately for each combination of connected displays (e.g. lid closed vs. lid open)
+- Re-calculates automatically when displays are connected, disconnected or rearranged
+- Recovers by itself after sleep and after permission changes
+- Launch at login
+- Menu bar only (no Dock icon), no third-party dependencies
 
-- macOS 15 이상 (Intel, Apple Silicon)
-- 빌드: Xcode 26 이상
-- Dock 위치가 화면 **아래쪽**일 때만 동작합니다. 왼쪽·오른쪽 Dock은 아직 지원하지 않습니다.
+## Requirements
 
-## 빌드와 설치
+- macOS 15 or later (Intel and Apple Silicon)
+- Works only when the Dock is at the **bottom** of the screen. Left/right Dock positions are not supported yet.
+- The menu is in Korean only for now.
+
+## Install
+
+### Download the app (recommended)
+
+1. From the **Assets** of the [latest release](https://github.com/JaeHyeon-Cho/DockGuard/releases/latest), download `DockGuard-<version>.zip`. (`Source code` is the unbuilt source.)
+2. Unzip it, move `DockGuard.app` to **Applications**, and open it.
+3. If macOS says it can't verify the app, go to System Settings → Privacy & Security and click **Open Anyway** at the bottom. The app isn't notarized by Apple, so this is needed only the first time.
+
+If **Open Anyway** doesn't appear, run this in Terminal and open the app again:
 
 ```bash
-git clone <이 저장소 주소>
-cd dock-guard
+xattr -dr com.apple.quarantine /Applications/DockGuard.app
+```
+
+Release builds are always signed with the same certificate, so the Accessibility permission is kept when you replace the app with a newer version. (0.1 → 0.1.1 changed the signature, so the permission has to be granted once more.)
+
+### Build from source
+
+Requires Xcode 26 or later.
+
+```bash
+git clone https://github.com/JaeHyeon-Cho/DockGuard.git
+cd DockGuard
 xcodebuild -project DockGuard.xcodeproj -scheme DockGuard -configuration Release -derivedDataPath build/DerivedData build
 ditto build/DerivedData/Build/Products/Release/DockGuard.app /Applications/DockGuard.app
 open /Applications/DockGuard.app
 ```
 
-Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
+You can also open `DockGuard.xcodeproj` in Xcode and build there.
 
-### 서명 (권장)
+#### Code signing (recommended)
 
-기본값은 ad-hoc 서명이라 인증서 없이도 빌드됩니다. 다만 ad-hoc 서명은 빌드할 때마다 서명이 바뀌어서, **다시 빌드하면 손쉬운 사용 권한을 다시 줘야 합니다.** 자기 인증서로 서명하면 권한이 유지됩니다.
+By default the app is ad-hoc signed, so it builds without any certificate. However, an ad-hoc signature changes on every build, so **you'll have to grant the Accessibility permission again after each rebuild.** Signing with your own certificate keeps the permission.
 
-1. Xcode → Settings → Accounts에서 Apple Account를 추가하고, Manage Certificates…에서 **Apple Development** 인증서를 만듭니다. 무료 Apple ID(Personal Team)로 충분합니다.
-2. `Config/Local.xcconfig.example`을 `Config/Local.xcconfig`로 복사하고 팀 ID를 적습니다.
+1. In Xcode → Settings → Accounts, add your Apple Account and create an **Apple Development** certificate under Manage Certificates…. A free Apple ID (Personal Team) is enough.
+2. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and fill in your team ID.
 
    ```bash
    cp Config/Local.xcconfig.example Config/Local.xcconfig
    ```
 
-`Config/Local.xcconfig`는 저장소에 올라가지 않습니다.
+`Config/Local.xcconfig` is git-ignored.
 
-## 처음 실행
+## First launch
 
-1. **손쉬운 사용** 권한을 허용합니다 (시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용). 커서 위치를 고치려면 꼭 필요합니다.
-2. 메뉴 막대 아이콘 → **Dock 둘 모니터**에서 모니터를 고릅니다.
-3. Dock이 다른 모니터에 있으면, 고른 모니터의 아래쪽 끝에 커서를 잠깐 대서 옮깁니다.
-4. 원하면 **로그인 시 자동 실행**을 켭니다.
+1. Allow **Accessibility** access (System Settings → Privacy & Security → Accessibility). It's required to adjust the pointer position.
+2. Menu bar icon → **Dock 둘 모니터** (display for the Dock) → pick a display.
+3. If the Dock is currently on another display, hold the pointer at the bottom edge of the chosen display once to bring it over.
+4. Optionally turn on **로그인 시 자동 실행** (launch at login).
 
-메뉴 막대 아이콘이 ⚠️로 바뀌면 권한이 없다는 뜻입니다. 권한이 켜져 있는데도 동작하지 않으면, 손쉬운 사용 목록에서 DockGuard를 −로 지우고 다시 추가하세요.
+A ⚠️ menu bar icon means the permission is missing. If the permission is on but nothing happens, remove DockGuard from the Accessibility list with − and add it again.
 
-## 개인정보
+## Menu (Korean → English)
 
-- 이벤트 탭은 마우스 **이동과 드래그**만 받습니다. 키보드 입력과 클릭은 보지 않습니다.
-- 네트워크를 쓰지 않습니다.
-- 저장하는 것은 켜기/끄기와 고른 모니터의 식별자뿐입니다 (`UserDefaults`).
-- Release 빌드는 Hardened Runtime을 켜서, 다른 프로세스가 코드를 주입해 손쉬운 사용 권한을 빌려 쓰지 못하게 합니다.
-
-## 알아 둘 점
-
-- 막힌 모니터에서는 화면 맨 아래 2pt에 커서가 닿지 않습니다. 그 모니터의 아래쪽 핫 코너도 동작하지 않습니다.
-- macOS 업데이트로 Dock이 넘어가는 조건이 바뀌면 동작하지 않을 수 있습니다.
-- Apple 공증을 받지 않은 빌드를 다른 사람에게 건네면, 받은 쪽에서 처음 실행할 때 시스템 설정의 "그래도 열기"가 필요합니다.
-
-## 구조
-
-| 파일 | 역할 |
+| Menu item | Meaning |
 |---|---|
-| `DockGuard/DockGuardApp.swift` | 메뉴 막대 UI |
-| `DockGuard/AppState.swift` | 설정 저장, 모니터 배치·권한·탭 상태 묶기 |
-| `DockGuard/CursorGuard.swift` | 이벤트 탭(전용 스레드), 커서 위치 고정, 탭 점검·재생성 |
-| `DockGuard/DisplayLayout.swift` | 모니터 목록, 막을 구간 계산 (순수 함수) |
-| `DockGuard/DisplayWatcher.swift` | 모니터 변경 감지 |
-| `DockGuard/Permissions.swift` | 손쉬운 사용 권한 확인·요청 |
-| `DockGuard/LoginItem.swift` | 로그인 시 자동 실행 |
-| `DockGuardTests/` | 구간 계산·대상 결정 단위 테스트 |
+| Dock 고정 | Pin the Dock (on/off) |
+| Dock 둘 모니터 | Display for the Dock |
+| 로그인 시 자동 실행 | Launch at login |
+| 진단 정보 | Diagnostics (blocked edges, display list) |
+| DockGuard 종료 | Quit DockGuard |
 
-테스트 실행:
+## Privacy
+
+- The event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
+- No network access.
+- The only stored data is the on/off setting and the IDs of the chosen displays (`UserDefaults`).
+- Release builds use the Hardened Runtime, so other processes can't inject code and borrow the Accessibility permission.
+
+## Limitations
+
+- On blocked displays the pointer can't reach the bottom 2 pt of the screen, and bottom hot corners on those displays won't trigger.
+- A future macOS update could change when the Dock moves between displays.
+
+## Uninstall
+
+1. In the menu, turn off **로그인 시 자동 실행** and click **DockGuard 종료**.
+2. Move `DockGuard.app` from Applications to the Trash.
+3. Remove DockGuard from System Settings → Privacy & Security → Accessibility with −.
+
+## Project layout
+
+| File | Role |
+|---|---|
+| `DockGuard/DockGuardApp.swift` | Menu bar UI |
+| `DockGuard/AppState.swift` | Settings, display layout, permission and tap state |
+| `DockGuard/CursorGuard.swift` | Event tap on a dedicated thread, pointer clamping, health checks |
+| `DockGuard/DisplayLayout.swift` | Display list, blocked edges and target resolution (pure functions) |
+| `DockGuard/DisplayWatcher.swift` | Display reconfiguration events |
+| `DockGuard/Permissions.swift` | Accessibility permission |
+| `DockGuard/LoginItem.swift` | Launch at login |
+| `Config/` | Code signing settings (`Signing.xcconfig`, `Local.xcconfig.example`) |
+| `DockGuardTests/` | Unit tests for edge calculation and target resolution |
+
+Run the tests:
 
 ```bash
 xcodebuild test -project DockGuard.xcodeproj -scheme DockGuard -derivedDataPath build/DerivedData
 ```
 
-로그 보기:
+View logs:
 
 ```bash
 /usr/bin/log show --last 10m --predicate 'subsystem == "local.dockguard.DockGuard"' --style compact
 ```
 
-개발 과정과 남은 일은 [PLAN.md](PLAN.md)에 있습니다.
+Design notes and the roadmap are in [PLAN.md](PLAN.md) (Korean).
 
-## 라이선스
+## License
 
 [MIT](LICENSE)
