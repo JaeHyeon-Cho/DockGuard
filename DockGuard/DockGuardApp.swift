@@ -15,6 +15,10 @@ struct MenuContent: View {
     @Bindable var state: AppState
 
     var body: some View {
+        if let update = state.availableUpdate {
+            Button("🎉 새 버전 \(update.version) 있음 — 받기…") { NSWorkspace.shared.open(update.page) }
+            Divider()
+        }
         problems
 
         Toggle("Dock 고정", isOn: $state.enabled)
@@ -59,10 +63,18 @@ struct MenuContent: View {
         }
 
         Divider()
+        Button("업데이트 확인…") { state.checkForUpdates() }
+            .disabled(state.updateStatus == .checking)
+        if let text = updateStatusText {
+            Text(text)
+        }
+        Toggle("하루 한 번 자동으로 업데이트 확인", isOn: $state.autoCheckUpdates)
+
+        Divider()
         diagnostics
 
         Divider()
-        Button("DockGuard 종료") { NSApp.terminate(nil) }
+        Button("DockGuard \(UpdateChecker.currentVersion) 종료") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
@@ -107,6 +119,16 @@ struct MenuContent: View {
             }
             Divider()
             Button("모니터 다시 읽기") { state.updateLayout() }
+        }
+    }
+
+    private var updateStatusText: String? {
+        switch state.updateStatus {
+        case .idle: nil
+        case .checking: "확인 중…"
+        case .result(.upToDate(let current)): "최신 버전이에요 (\(current))"
+        case .result(.available(let version, _)): "새 버전 \(version) 있음 (맨 위에서 받기)"
+        case .result(.failed(let reason)): "⚠️ 확인하지 못했어요: \(reason)"
         }
     }
 

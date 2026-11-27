@@ -13,6 +13,7 @@ macOS moves the Dock to another display when you hold the pointer against the bo
 - Recovers by itself after sleep and after permission changes
 - Launch at login
 - Toggle with the ⌃⌥⌘D shortcut (off by default, enable it in the menu)
+- New version notice — **업데이트 확인…** (check for updates) in the menu, or an optional daily check (off by default). Opens the Releases page when a new version is out; never installs anything by itself
 - Moves the Dock to the chosen display — with a button, or automatically on launch, target change and display changes (waits until you stop using the mouse; can be turned off)
 - Stops watching the pointer entirely when the Dock is on the side or pinning is turned off
 - Menu bar only (no Dock icon), no third-party dependencies
@@ -85,6 +86,8 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 | Dock을 대상 모니터로 옮기기 | Move the Dock to the chosen display |
 | 대상이 바뀌면 Dock 자동으로 옮기기 | Move the Dock automatically when the target changes |
 | 단축키 ⌃⌥⌘D로 Dock 고정 켜기/끄기 | Toggle pinning with ⌃⌥⌘D |
+| 업데이트 확인… | Check for updates |
+| 하루 한 번 자동으로 업데이트 확인 | Check for updates daily |
 | 로그인 시 자동 실행 | Launch at login |
 | 진단 정보 | Diagnostics (blocked edges, display list) |
 | DockGuard 종료 | Quit DockGuard |
@@ -93,7 +96,8 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 
 - The event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
 - The shortcut uses the system's global hotkey registration (`RegisterEventHotKey`), which only reports that the combination was pressed. Other keystrokes are never seen.
-- No network access.
+- The network is used **only to check for updates** — when you click **업데이트 확인…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.
+- Updates are never downloaded or installed by the app. It only opens this repository's Releases page in your browser.
 - The only stored data is the on/off setting and the IDs of the chosen displays (`UserDefaults`).
 - Release builds use the Hardened Runtime, so other processes can't inject code and borrow the Accessibility permission.
 
@@ -126,6 +130,7 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 | `DockGuard/DockSettings.swift` | Reads the Dock position (bottom/left/right) |
 | `DockGuard/DockMover.swift` | Finds which display has the Dock, moves the Dock |
 | `DockGuard/HotKey.swift` | Global shortcut |
+| `DockGuard/UpdateChecker.swift` | New version check (GitHub Releases) |
 | `Config/` | Code signing settings (`Signing.xcconfig`, `Local.xcconfig.example`) |
 | `DockGuardTests/` | Unit tests for edge calculation and target resolution |
 

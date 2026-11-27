@@ -72,6 +72,28 @@ final class AppState {
     private(set) var hotKeyFailed = false
     private var hotKey: HotKey?
 
+    /// 하루 한 번 자동으로 새 버전 확인 (기본 꺼짐 — 끄면 앱은 네트워크를 전혀 쓰지 않는다)
+    var autoCheckUpdates: Bool {
+        didSet {
+            guard loaded else { return }
+            defaults.set(autoCheckUpdates, forKey: Keys.autoCheckUpdates)
+            Log.app.notice("업데이트 자동 확인 \(self.autoCheckUpdates ? "켬" : "끔", privacy: .public)")
+            if autoCheckUpdates { checkForUpdatesIfDue() }
+        }
+    }
+
+    enum UpdateStatus: Equatable {
+        case idle, checking
+        case result(UpdateChecker.Result)
+    }
+    private(set) var updateStatus: UpdateStatus = .idle
+
+    /// 새 버전이 있으면 (버전, 페이지)
+    var availableUpdate: (version: String, page: URL)? {
+        if case .result(.available(let v, let page)) = updateStatus { return (v, page) }
+        return nil
+    }
+
     /// 대상이 바뀌거나 모니터 조합이 바뀌면 Dock을 자동으로 대상 모니터로 옮긴다
     var autoMoveDock: Bool {
         didSet {
@@ -117,6 +139,8 @@ final class AppState {
         static let edgeMargin = "edgeMargin"
         static let autoMoveDock = "autoMoveDock"
         static let hotKeyEnabled = "hotKeyEnabled"
+        static let autoCheckUpdates = "autoCheckUpdates"
+        static let lastUpdateCheck = "lastUpdateCheck"
     }
 
     /// 지금 적용 중인 여백 (진단 정보 표시용)
@@ -132,10 +156,11 @@ final class AppState {
     /// - Parameter defaults: 설정 저장소. 테스트에서는 임시 저장소를 넣는다.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
+        autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
         if defaults.object(forKey: Keys.edgeMargin) != nil {
             let r = CursorGuard.marginRange
@@ -152,6 +177,7 @@ final class AppState {
         Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public) · 여백 \(self.edgeMargin, privacy: .public)pt · Dock 위치 \(self.dockOrientation.rawValue, privacy: .public)")
         updateLayout()
         updateHotKey()
+        startUpdateSchedule()
         permissions.requestIfFirstLaunch()
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -222,6 +248,41 @@ final class AppState {
             모니터 \(self.displays.count, privacy: .public)대 · 대상: \(targetName, privacy: .public) \
             · 막는 구간 \(described, privacy: .public)
             """)
+    }
+
+    // MARK: 새 버전 확인
+
+    static let autoCheckInterval: TimeInterval = 24 * 60 * 60
+    private var updateTimer: Timer?
+
+    /// 메뉴 "업데이트 확인…" — 누를 때만 네트워크를 쓴다.
+    func checkForUpdates() {
+        guard !isTestHost, updateStatus != .checking else { return }
+        updateStatus = .checking
+        Task {
+            let result = await UpdateChecker.check()
+            updateStatus = .result(result)
+            defaults.set(Date(), forKey: Keys.lastUpdateCheck)
+            Log.app.notice("업데이트 확인: \(String(describing: result), privacy: .public)")
+        }
+    }
+
+    /// 자동 확인이 켜져 있고 마지막 확인 뒤 하루가 지났으면 확인한다.
+    private func checkForUpdatesIfDue() {
+        guard autoCheckUpdates else { return }
+        let last = defaults.object(forKey: Keys.lastUpdateCheck) as? Date ?? .distantPast
+        if Date().timeIntervalSince(last) >= Self.autoCheckInterval { checkForUpdates() }
+    }
+
+    /// 앱 시작 1분 뒤 한 번, 그 뒤 1시간마다 "하루 지났나" 확인 (자동 확인이 꺼져 있으면 아무것도 안 함).
+    private func startUpdateSchedule() {
+        Task {
+            try? await Task.sleep(for: .seconds(60))
+            checkForUpdatesIfDue()
+        }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkForUpdatesIfDue() }
+        }
     }
 
     // MARK: 단축키

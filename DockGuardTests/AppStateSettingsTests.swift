@@ -19,6 +19,7 @@ struct AppStateSettingsTests {
         #expect(state.enabled)
         #expect(state.autoMoveDock)
         #expect(!state.hotKeyEnabled)
+        #expect(!state.autoCheckUpdates)   // 기본은 네트워크를 쓰지 않음
         #expect(state.edgeMargin == CursorGuard.defaultMargin)
     }
 
@@ -28,11 +29,13 @@ struct AppStateSettingsTests {
         state.enabled = false
         state.autoMoveDock = false
         state.hotKeyEnabled = true
+        state.autoCheckUpdates = true
 
         let reopened = AppState(defaults: defaults)
         #expect(!reopened.enabled)
         #expect(!reopened.autoMoveDock)
         #expect(reopened.hotKeyEnabled)
+        #expect(reopened.autoCheckUpdates)
     }
 
     @Test(arguments: [
