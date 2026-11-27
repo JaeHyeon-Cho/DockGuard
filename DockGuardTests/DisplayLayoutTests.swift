@@ -158,4 +158,45 @@ struct DisplayLayoutTests {
         #expect(DisplayLayout.resolveTarget(saved: "TFG", fallback: "GONE", displays: all) == "V28UE")
         #expect(DisplayLayout.resolveTarget(saved: nil, fallback: nil, displays: []) == nil)
     }
+
+    @Test func 여백을_바꾸면_고정_위치도_바뀜() {
+        let edges = DisplayLayout.blockedEdges(bounds: current, targetIndex: 0)
+        #expect(CursorGuard.clamped(CGPoint(x: -500, y: -0.5), edges: edges, margin: 3) == CGPoint(x: -500, y: -4))
+        #expect(CursorGuard.clamped(CGPoint(x: -500, y: -3), edges: edges, margin: 3) == CGPoint(x: -500, y: -4))
+        #expect(CursorGuard.clamped(CGPoint(x: -500, y: -5), edges: edges, margin: 3) == nil)
+        // 여백 0: 마지막 줄만 막음
+        #expect(CursorGuard.clamped(CGPoint(x: -500, y: -0.5), edges: edges, margin: 0) == CGPoint(x: -500, y: -1))
+    }
+
+    // MARK: - Dock 위치
+
+    @Test func Dock_위치_해석() {
+        #expect(DockSettings.parseOrientation("bottom") == .bottom)
+        #expect(DockSettings.parseOrientation("left") == .left)
+        #expect(DockSettings.parseOrientation("right") == .right)
+        // 값이 없거나 모르는 값이면 기본값(아래)
+        #expect(DockSettings.parseOrientation(nil) == .bottom)
+        #expect(DockSettings.parseOrientation("top") == .bottom)
+        #expect(DockSettings.parseOrientation(1) == .bottom)
+    }
+
+    @Test func 아래일_때만_막기가_필요() {
+        #expect(DockOrientation.bottom.movesBetweenDisplays)
+        #expect(!DockOrientation.left.movesBetweenDisplays)
+        #expect(!DockOrientation.right.movesBetweenDisplays)
+    }
+
+    // MARK: - Dock 위치 찾기
+
+    @Test func Dock_창이_덮는_모니터() {
+        // 실제로 본 값: Dock 창이 내장 모니터 전체와 같은 크기
+        #expect(DockLocator.displayIndex(containing: [builtin], in: current) == 0)
+        #expect(DockLocator.displayIndex(containing: [fiveKB], in: current) == 2)
+        // 아래쪽 띠 모양 창이어도 그 모니터
+        let strip = CGRect(x: -1000, y: -80, width: 1500, height: 80)
+        #expect(DockLocator.displayIndex(containing: [strip], in: current) == 1)
+        // 창이 없거나, 어느 모니터와도 절반 이상 겹치지 않으면 모름
+        #expect(DockLocator.displayIndex(containing: [], in: current) == nil)
+        #expect(DockLocator.displayIndex(containing: [CGRect(x: 9000, y: 9000, width: 10, height: 10)], in: current) == nil)
+    }
 }

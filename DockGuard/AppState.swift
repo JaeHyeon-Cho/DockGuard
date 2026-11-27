@@ -13,6 +13,8 @@ final class AppState {
             defaults.set(enabled, forKey: Keys.enabled)
             CursorGuard.enabled.store(enabled, ordering: .relaxed)
             Log.app.notice("막기 \(self.enabled ? "켬" : "끔", privacy: .public)")
+            tick()  // 끄면 이벤트 탭을 바로 멈추고, 켜면 바로 다시 시작
+            if enabled { scheduleAutoMove(reason: "Dock 고정 켬", delay: .zero) }
         }
     }
 
@@ -43,6 +45,33 @@ final class AppState {
     private(set) var displayNames: [String] = []
     private(set) var edges: [BlockedEdge] = []
     private(set) var tapState: TapState = .stopped
+    /// Dock 위치. 옆이면 Dock이 모니터를 옮겨 다니지 않으므로 막기를 쉰다.
+    private(set) var dockOrientation: DockOrientation = DockSettings.orientation()
+
+    /// Dock이 지금 있는 모니터 (2초마다 갱신). 모르면 nil.
+    private(set) var dockLocationIndex: Int?
+    private(set) var dockLocation: String?
+    /// 마지막 Dock 옮기기 결과
+    private(set) var lastMoveResult: String?
+
+    /// Dock이 대상이 아닌 모니터에 있다고 확인됐는지 (모르면 false)
+    var isDockOffTarget: Bool {
+        guard let at = dockLocationIndex, let target = DisplayLayout.targetIndex(of: targetUUID, in: displays) else { return false }
+        return at != target
+    }
+
+    /// 대상이 바뀌거나 모니터 조합이 바뀌면 Dock을 자동으로 대상 모니터로 옮긴다
+    var autoMoveDock: Bool {
+        didSet {
+            guard loaded else { return }
+            defaults.set(autoMoveDock, forKey: Keys.autoMoveDock)
+            if autoMoveDock { scheduleAutoMove(reason: "자동 옮기기 켬", delay: .zero) }
+        }
+    }
+    private(set) var isMovingDock = false
+
+    /// 막기가 지금 실제로 필요한지 (켜져 있고, Dock이 아래에 있음)
+    var isGuardNeeded: Bool { enabled && dockOrientation.movesBetweenDisplays }
     private(set) var stats = Stats()
 
     struct Stats: Equatable {
@@ -70,7 +99,13 @@ final class AppState {
         /// 기본 대상: 아직 고른 적 없는 조합에서 이 모니터가 연결돼 있으면 대상으로 쓴다 (5단계에서 저장한 값)
         static let fallbackTarget = "targetDisplayUUID"
         static let targetsByConfiguration = "targetsByConfiguration"
+        /// 막을 때 아래 끝에서 추가로 띄울 거리(pt). 메뉴에는 없고 `defaults write`로만 바꾼다 (다음 실행부터 적용).
+        static let edgeMargin = "edgeMargin"
+        static let autoMoveDock = "autoMoveDock"
     }
+
+    /// 지금 적용 중인 여백 (진단 정보 표시용)
+    private(set) var edgeMargin = CursorGuard.defaultMargin
 
     /// init에서 저장된 설정을 읽는 동안에는 didSet이 저장·재계산하지 않게 한다.
     private var loaded = false
@@ -79,16 +114,23 @@ final class AppState {
     private var displayWatcher: DisplayWatcher?
 
     init() {
-        defaults.register(defaults: [Keys.enabled: true])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true])
         enabled = defaults.bool(forKey: Keys.enabled)
+        autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
+        if defaults.object(forKey: Keys.edgeMargin) != nil {
+            let r = CursorGuard.marginRange
+            edgeMargin = min(max(defaults.double(forKey: Keys.edgeMargin), r.lowerBound), r.upperBound)
+        }
+        let margin = edgeMargin
+        CursorGuard.margin.withLock { $0 = margin }
         CursorGuard.enabled.store(enabled, ordering: .relaxed)
         loaded = true
 
         // 단위 테스트 호스트로 실행될 때는 권한 요청·이벤트 탭을 시작하지 않는다.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
 
-        Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public)")
+        Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public) · 여백 \(self.edgeMargin, privacy: .public)pt · Dock 위치 \(self.dockOrientation.rawValue, privacy: .public)")
         updateLayout()
         permissions.requestIfFirstLaunch()
         tick()
@@ -144,10 +186,65 @@ final class AppState {
         CursorGuard.edges.withLock { $0 = newEdges }
 
         let described = newEdges.map { "y \(Int($0.edgeY)) x \(Int($0.minX))~\(Int($0.maxX))" }
+        refreshDockLocation()
+        scheduleAutoMove(reason: "배치·대상 확인")
         Log.app.notice("""
             모니터 \(self.displays.count, privacy: .public)대 · 대상: \(targetName, privacy: .public) \
             · 막는 구간 \(described, privacy: .public)
             """)
+    }
+
+    // MARK: Dock 위치 · 옮기기
+
+    func refreshDockLocation() {
+        let found = DockLocator.locate(in: displays)
+        if found?.index != dockLocationIndex { dockLocationIndex = found?.index }
+        let text = found.map { "\(displayNames[$0.index]) (\($0.method.rawValue))" } ?? "알 수 없음"
+        if text != dockLocation { dockLocation = text }
+    }
+
+    /// 메뉴 버튼: Dock을 지금 대상 모니터로 옮긴다. 사용자가 누른 것이므로 바로 실행.
+    func moveDockToTarget() {
+        autoMoveTask?.cancel()
+        Task { await runMove(reason: "직접") }
+    }
+
+    /// 앱 시작·대상 변경·모니터 변경 뒤에 Dock이 대상이 아닌 모니터에 있으면 자동으로 옮긴다.
+    /// - 위치를 알 수 없으면 하지 않는다 (엉뚱하게 커서를 움직이지 않게).
+    /// - 사용자가 마우스를 쓰는 중이면 손을 뗄 때까지 기다린다 (최대 `autoMoveMaxWait`).
+    /// - 실패해도 다시 시도하지 않는다. 다음 계기(대상·모니터 변경)에서만 다시.
+    private func scheduleAutoMove(reason: String, delay: Duration = .seconds(1)) {
+        autoMoveTask?.cancel()
+        guard autoMoveDock, isGuardNeeded, permissions.isTrusted else { return }
+        autoMoveTask = Task {
+            try? await Task.sleep(for: delay)  // 모니터 변경 직후에는 Dock이 스스로 자리를 잡을 시간을 준다
+            let waitUntil = Date().addingTimeInterval(Self.autoMoveMaxWait)
+            while DockMover.isUserUsingMouse {
+                guard !Task.isCancelled, Date() < waitUntil else {
+                    Log.app.notice("Dock 자동 옮기기 건너뜀 (\(reason, privacy: .public)): 마우스 사용 중")
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            guard !Task.isCancelled, autoMoveDock, isGuardNeeded else { return }
+            refreshDockLocation()
+            guard let at = dockLocationIndex, let target = DisplayLayout.targetIndex(of: targetUUID, in: displays), at != target else { return }
+            await runMove(reason: reason)
+        }
+    }
+    private static let autoMoveMaxWait: TimeInterval = 10
+    private var autoMoveTask: Task<Void, Never>?
+
+    private func runMove(reason: String) async {
+        guard !isMovingDock, let target = DisplayLayout.targetIndex(of: targetUUID, in: displays) else { return }
+        isMovingDock = true
+        defer { isMovingDock = false }
+        let r = await DockMover.moveDock(to: target, displays: displays, names: displayNames)
+        lastMoveResult = r.moved
+            ? "옮김 · \(r.before) → \(r.after)"
+            : "옮기지 못함 · Dock 위치: \(r.after)"
+        Log.app.notice("Dock 옮기기 (\(reason, privacy: .public)): \(self.lastMoveResult ?? "", privacy: .public) · \(r.elapsed, format: .fixed(precision: 2), privacy: .public)초")
+        refreshDockLocation()
     }
 
     // MARK: 이벤트 탭
@@ -162,9 +259,19 @@ final class AppState {
     private func tick() {
         permissions.refresh()
         tickCount += 1
-        if tickCount % 4 == 0 { loginItem.refresh() }  // 2초마다 (시스템 설정에서 바꿨을 수 있음)
+        if tickCount % 4 == 0 {  // 2초마다 (시스템 설정에서 바꿨을 수 있음)
+            loginItem.refresh()
+            refreshDockLocation()
+            let orientation = DockSettings.orientation()
+            if orientation != dockOrientation {
+                dockOrientation = orientation
+                Log.app.notice("Dock 위치 \(orientation.rawValue, privacy: .public) → 막기 \(orientation.movesBetweenDisplays ? "필요" : "쉼", privacy: .public)")
+                if orientation.movesBetweenDisplays { scheduleAutoMove(reason: "Dock이 아래로 돌아옴") }
+            }
+        }
 
-        if permissions.isTrusted {
+        // 탭은 "권한 있음 + 막기 켜짐 + Dock이 아래"일 때만 돈다. 아니면 마우스 이동을 아예 받지 않는다.
+        if permissions.isTrusted && isGuardNeeded {
             switch CursorGuard.state {
             case .stopped:
                 CursorGuard.start()        // 처음 시작, 또는 탭이 죽어서 다시 만들기
@@ -174,7 +281,7 @@ final class AppState {
                 break                      // 메뉴의 "다시 시도"로만 (무한 재시도 방지)
             }
         } else if CursorGuard.state != .stopped {
-            // 실행 중에 권한이 사라짐 → 탭을 바로 끈다. 권한이 돌아오면 다시 켠다.
+            // 권한이 사라졌거나, 막기를 껐거나, Dock이 옆으로 갔음 → 탭을 바로 끈다. 조건이 돌아오면 다시 켠다.
             CursorGuard.stop()
         }
 

@@ -12,12 +12,15 @@ macOS moves the Dock to another display when you hold the pointer against the bo
 - Re-calculates automatically when displays are connected, disconnected or rearranged
 - Recovers by itself after sleep and after permission changes
 - Launch at login
+- Moves the Dock to the chosen display — with a button, or automatically on launch, target change and display changes (waits until you stop using the mouse; can be turned off)
+- Stops watching the pointer entirely when the Dock is on the side or pinning is turned off
 - Menu bar only (no Dock icon), no third-party dependencies
 
 ## Requirements
 
 - macOS 15 or later (Intel and Apple Silicon)
-- Works only when the Dock is at the **bottom** of the screen. Left/right Dock positions are not supported yet.
+- Guards the Dock when it's at the **bottom** of the screen. With the Dock on the left or right, macOS already keeps it on the outermost display, so DockGuard pauses itself.
+- Works with Dock auto-hide.
 - The menu is in Korean only for now.
 
 ## Install
@@ -67,7 +70,7 @@ By default the app is ad-hoc signed, so it builds without any certificate. Howev
 
 1. Allow **Accessibility** access (System Settings → Privacy & Security → Accessibility). It's required to adjust the pointer position.
 2. Menu bar icon → **Dock 둘 모니터** (display for the Dock) → pick a display.
-3. If the Dock is currently on another display, hold the pointer at the bottom edge of the chosen display once to bring it over.
+3. If the Dock is on another display, DockGuard moves it over automatically. You can also use **Dock을 대상 모니터로 옮기기** (move the Dock to the chosen display) in the menu. The pointer briefly jumps there and back (under a second).
 4. Optionally turn on **로그인 시 자동 실행** (launch at login).
 
 A ⚠️ menu bar icon means the permission is missing. If the permission is on but nothing happens, remove DockGuard from the Accessibility list with − and add it again.
@@ -78,6 +81,8 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 |---|---|
 | Dock 고정 | Pin the Dock (on/off) |
 | Dock 둘 모니터 | Display for the Dock |
+| Dock을 대상 모니터로 옮기기 | Move the Dock to the chosen display |
+| 대상이 바뀌면 Dock 자동으로 옮기기 | Move the Dock automatically when the target changes |
 | 로그인 시 자동 실행 | Launch at login |
 | 진단 정보 | Diagnostics (blocked edges, display list) |
 | DockGuard 종료 | Quit DockGuard |
@@ -92,7 +97,11 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 ## Limitations
 
 - On blocked displays the pointer can't reach the bottom 2 pt of the screen, and bottom hot corners on those displays won't trigger.
-- A future macOS update could change when the Dock moves between displays.
+- A future macOS update could change when the Dock moves between displays. If that happens, try a larger margin (0–20 pt, default 1 pt, applied on next launch):
+
+  ```bash
+  defaults write local.dockguard.DockGuard edgeMargin -float 2
+  ```
 
 ## Uninstall
 

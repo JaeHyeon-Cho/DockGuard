@@ -23,8 +23,10 @@ nonisolated enum TapState: Int, Sendable {
 nonisolated enum CursorGuard {
     /// 현재 막을 구간 (메인 스레드에서 쓰고, 탭 스레드에서 읽는다)
     static let edges = Mutex<[BlockedEdge]>([])
-    /// 마지막 줄(edgeY - 1 ~ edgeY)에서 추가로 띄울 거리 (pt)
-    static let margin: Double = 1
+    /// 마지막 줄(edgeY - 1 ~ edgeY)에서 추가로 띄울 거리 (pt). 기본 1, 설정 `edgeMargin`으로 바꿀 수 있다.
+    static let defaultMargin: Double = 1
+    static let marginRange: ClosedRange<Double> = 0...20
+    static let margin = Mutex<Double>(defaultMargin)
 
     static let enabled = Atomic<Bool>(true)
     static let eventCount = Atomic<Int>(0)
@@ -54,7 +56,7 @@ nonisolated enum CursorGuard {
     // MARK: - 커서 위치 계산 (순수 함수)
 
     /// 막아야 하는 위치면 고친 위치를, 아니면 nil을 돌려준다.
-    static func clamped(_ p: CGPoint, edges: [BlockedEdge]) -> CGPoint? {
+    static func clamped(_ p: CGPoint, edges: [BlockedEdge], margin: Double = defaultMargin) -> CGPoint? {
         for e in edges where p.x >= e.minX && p.x < e.maxX {
             let limitY = e.edgeY - 1 - margin
             if p.y > limitY && p.y < e.edgeY + 2 {
@@ -200,7 +202,8 @@ nonisolated enum CursorGuard {
         eventCount.add(1, ordering: .relaxed)
         guard enabled.load(ordering: .relaxed) else { return }
         let location = event.location
-        guard let fixed = edges.withLock({ clamped(location, edges: $0) }) else { return }
+        let currentMargin = margin.withLock { $0 }
+        guard let fixed = edges.withLock({ clamped(location, edges: $0, margin: currentMargin) }) else { return }
 
         // 위치만 고친다. 마우스-커서 연결 상태(CGAssociateMouseAndMouseCursorPosition)는 건드리지 않는다:
         // 게임·원격 데스크톱·가상 머신이 마우스를 붙잡으려고 일부러 끊어 둔 연결을 되돌리면 안 된다.

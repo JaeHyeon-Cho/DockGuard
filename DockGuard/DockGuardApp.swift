@@ -18,6 +18,9 @@ struct MenuContent: View {
         problems
 
         Toggle("Dock 고정", isOn: $state.enabled)
+        if state.enabled && !state.dockOrientation.movesBetweenDisplays {
+            Text("Dock이 화면 옆에 있어서 막지 않아요 (옆에 있으면 모니터를 옮겨 다니지 않음)")
+        }
 
         Picker("Dock 둘 모니터", selection: $state.targetUUID) {
             ForEach(Array(state.displays.enumerated()), id: \.element.id) { index, display in
@@ -26,7 +29,17 @@ struct MenuContent: View {
         }
 
         Text("연결된 모니터 조합마다 따로 기억합니다 (예: 클램쉘일 때와 덮개를 열었을 때)")
-        Text("Dock이 다른 모니터에 있으면 대상 모니터 아래 끝에 커서를 대서 옮기세요")
+
+        if state.isGuardNeeded {
+            if state.isMovingDock {
+                Text("Dock 옮기는 중… (마우스를 움직이지 마세요)")
+            } else if state.isDockOffTarget {
+                Text("⚠️ Dock이 지금 다른 모니터에 있어요")
+            }
+            Button("Dock을 대상 모니터로 옮기기") { state.moveDockToTarget() }
+                .disabled(state.isMovingDock)
+            Toggle("대상이 바뀌면 Dock 자동으로 옮기기", isOn: $state.autoMoveDock)
+        }
 
         Divider()
         Toggle("로그인 시 자동 실행", isOn: Binding(
@@ -70,6 +83,7 @@ struct MenuContent: View {
             Text("커서 감시: \(tapStateText)")
             Text("받은 이벤트 \(state.stats.events) · 막은 횟수 \(state.stats.blocks)")
             Text("탭 재활성화 \(state.stats.reenables) · 탭 재생성 \(state.stats.restarts)")
+            Text("아래 끝 여백 \(state.edgeMargin.formatted())pt")
             Divider()
             Text("모니터")
             ForEach(Array(state.displays.enumerated()), id: \.element.id) { index, display in
@@ -83,6 +97,11 @@ struct MenuContent: View {
                 Text("  y \(Int(edge.edgeY)) · x \(Int(edge.minX)) ~ \(Int(edge.maxX))")
             }
             Divider()
+            Text("Dock 위치: \(state.dockLocation ?? "알 수 없음")")
+            if let result = state.lastMoveResult {
+                Text("마지막 옮기기: \(result)")
+            }
+            Divider()
             Button("모니터 다시 읽기") { state.updateLayout() }
         }
     }
@@ -90,7 +109,11 @@ struct MenuContent: View {
     private var tapStateText: String {
         switch state.tapState {
         case .running: "동작 중"
-        case .starting, .stopped: state.permissions.isTrusted ? "시작 중…" : "멈춤 (권한 없음)"
+        case .starting, .stopped:
+            if !state.permissions.isTrusted { "멈춤 (권한 없음)" }
+            else if !state.enabled { "꺼짐" }
+            else if !state.dockOrientation.movesBetweenDisplays { "쉬는 중 (Dock이 옆에 있음)" }
+            else { "시작 중…" }
         case .failed: "시작 실패"
         }
     }
