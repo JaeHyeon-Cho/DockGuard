@@ -368,11 +368,11 @@ dock-guard/
 3. **앱 아이콘** ✅ — `Config/icon/make-icon.swift`로 그린 1024 원본 → `make-iconset.sh`로 크기별 PNG (`Assets.xcassets/AppIcon`). 파란 바탕 + 화면 + Dock + 자물쇠 배지. 앱 크기 644 → 920 KB (아이콘 리소스).
    - ✅ 응용 프로그램 폴더에서 아이콘 보임. 처음엔 Finder가 아이콘 없던 예전 설치를 기억해 비어 보였음 → `touch` + `lsregister -f`로 다시 등록하니 해결 (앱 자체에는 16~1024px 모두 들어 있었음).
 4. **CI** ✅ — `.github/workflows/test.yml`: push(main)·PR마다 `macos-26`에서 단위 테스트 + Release 빌드 (서명 없음 = ad-hoc). 로컬에서 서명 설정을 빼고 영어 환경으로 같은 명령을 돌려 통과 확인. README에 배지.
-   - ⏳ GitHub에서 실제로 도는지는 push 후 확인 (`macos-26` 러너 사용 가능 여부 포함)
+   - ✅ GitHub Actions(`macos-26`)에서 PR #1의 두 커밋 모두 통과
 - ✅ 메뉴·자물쇠 아이콘·영어 메뉴 수동 확인 (영어 확인은 `open -a DockGuard --args -AppleLanguages '(en)'` — 이미 실행 중이면 인자가 무시되므로 먼저 종료)
 5. **언어 선택** ✅ (사용자 요청) — 설정 → 언어: 시스템 설정 따름 / 한국어 / English. 고르면 앱 설정의 `AppleLanguages`(macOS가 앱별 언어로 읽는 키)를 쓰거나 지움, 우리 키 `appLanguage`에도 저장. 켤 때 언어와 다르면 메뉴에 "언어는 다시 시작하면 바뀌어요" + "지금 다시 시작"(1초 뒤 `open`으로 다시 열고 종료, 앱 경로는 셸 인자로 넘김). 테스트 1개 추가(42개).
    - ✅ 메뉴에서 언어 바꾸기 → 지금 다시 시작 → 영어로 바뀜, 시스템 설정 따름으로 되돌리면 한국어 (수동 확인)
-6. **배포 준비** — 버전 0.3(빌드 4)으로 올림 (`docs/VERSIONING.md` 규칙: 새 기능 → 부 버전, PR 안에서 올림).
+6. **배포** ✅ (2026-12-02) — 버전 0.3(빌드 4)으로 올림 (`docs/VERSIONING.md` 규칙: 새 기능 → 부 버전, PR 안에서 올림). PR #1을 merge commit으로 `main`에 합침(`76a2193`) → `main`에서 테스트 42개·Release 빌드(개인 팀 서명, Hardened Runtime, Universal, 956 KB) → 이 Mac에 덮어써서 설치, 권한 유지 확인 → `v0.3` Release (zip 475 KB, SHA-256 `4d4830de…f1c5`, 설치 안내·릴리스 설명 한영) → 내려받은 zip 체크섬 일치, 태그 = `main`, API latest = v0.3 확인.
 
 버전 관리·배포 규칙은 `docs/VERSIONING.md`로 정리하고 `CLAUDE.md`에서 참조함 (2026-12-02).
 
