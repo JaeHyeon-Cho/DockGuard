@@ -33,7 +33,7 @@ nonisolated enum DisplayLayout {
             DisplayInfo(
                 id: id,
                 uuid: uuidString(for: id) ?? "display-\(id)",
-                name: names[id] ?? "모니터 \(id)",
+                name: names[id] ?? String(localized: "모니터 \(id)"),
                 bounds: CGDisplayBounds(id),
                 isMain: CGDisplayIsMain(id) != 0,
                 isBuiltin: CGDisplayIsBuiltin(id) != 0
@@ -95,8 +95,8 @@ nonisolated enum DisplayLayout {
             }
             for (rank, index) in ordered.enumerated() {
                 let position = ordered.count == 2
-                    ? (rank == 0 ? "왼쪽" : "오른쪽")
-                    : "왼쪽에서 \(rank + 1)번째"
+                    ? (rank == 0 ? String(localized: "왼쪽") : String(localized: "오른쪽"))
+                    : String(localized: "왼쪽에서 \(rank + 1)번째")
                 result[index] = "\(name) (\(position))"
             }
         }

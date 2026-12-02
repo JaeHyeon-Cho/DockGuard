@@ -2,6 +2,8 @@
 
 **English** | [한국어](README.ko.md)
 
+[![Test](https://github.com/JaeHyeon-Cho/DockGuard/actions/workflows/test.yml/badge.svg)](https://github.com/JaeHyeon-Cho/DockGuard/actions/workflows/test.yml)
+
 A tiny macOS menu bar app that keeps the Dock pinned to one display on multi-monitor setups.
 
 macOS moves the Dock to another display when you hold the pointer against the bottom edge of a display that doesn't have the Dock. DockGuard stops the pointer 1 pt above that edge on every display except the one you chose, so the Dock never moves. Passages between displays (parts of an edge where another display sits directly below) are left open.
@@ -13,7 +15,7 @@ macOS moves the Dock to another display when you hold the pointer against the bo
 - Recovers by itself after sleep and after permission changes
 - Launch at login
 - Toggle with the ⌃⌥⌘D shortcut (off by default, enable it in the menu)
-- New version notice — **업데이트 확인…** (check for updates) in the menu, or an optional daily check (off by default). Opens the Releases page when a new version is out; never installs anything by itself
+- New version notice — **Check for Updates…** in the menu, or an optional daily check (off by default). Opens the Releases page when a new version is out; never installs anything by itself
 - Moves the Dock to the chosen display — with a button, or automatically on launch, target change and display changes (waits until you stop using the mouse; can be turned off)
 - Stops watching the pointer entirely when the Dock is on the side or pinning is turned off
 - Menu bar only (no Dock icon), no third-party dependencies
@@ -23,7 +25,7 @@ macOS moves the Dock to another display when you hold the pointer against the bo
 - macOS 15 or later (Intel and Apple Silicon)
 - Guards the Dock when it's at the **bottom** of the screen. With the Dock on the left or right, macOS already keeps it on the outermost display, so DockGuard pauses itself.
 - Works with Dock auto-hide.
-- The menu is in Korean only for now.
+- The menu is in English or Korean — follows the system language, or pick one in Settings.
 
 ## Install
 
@@ -71,32 +73,31 @@ By default the app is ad-hoc signed, so it builds without any certificate. Howev
 ## First launch
 
 1. Allow **Accessibility** access (System Settings → Privacy & Security → Accessibility). It's required to adjust the pointer position.
-2. Menu bar icon → **Dock 둘 모니터** (display for the Dock) → pick a display.
-3. If the Dock is on another display, DockGuard moves it over automatically. You can also use **Dock을 대상 모니터로 옮기기** (move the Dock to the chosen display) in the menu. The pointer briefly jumps there and back (under a second).
-4. Optionally turn on **로그인 시 자동 실행** (launch at login).
+2. Menu bar icon → **Display for the Dock** → pick a display.
+3. If the Dock is on another display, DockGuard moves it over automatically. You can also use **Move the Dock to the Chosen Display** in the menu. The pointer briefly jumps there and back (under a second).
+4. Optionally turn on **Settings → Launch at Login**.
 
-A ⚠️ menu bar icon means the permission is missing. If the permission is on but nothing happens, remove DockGuard from the Accessibility list with − and add it again.
+The menu bar icon shows a 🔒 while the Dock is pinned; ⚠️ means the permission is missing. If the permission is on but nothing happens, remove DockGuard from the Accessibility list with − and add it again.
 
-## Menu (Korean → English)
+## Menu
 
-| Menu item | Meaning |
+The menu follows the system language (English or Korean). You can also pick a language in **Settings → Language** (applied after a restart).
+
+| Item | What it does |
 |---|---|
-| Dock 고정 | Pin the Dock (on/off) |
-| Dock 둘 모니터 | Display for the Dock |
-| Dock을 대상 모니터로 옮기기 | Move the Dock to the chosen display |
-| 대상이 바뀌면 Dock 자동으로 옮기기 | Move the Dock automatically when the target changes |
-| 단축키 ⌃⌥⌘D로 Dock 고정 켜기/끄기 | Toggle pinning with ⌃⌥⌘D |
-| 업데이트 확인… | Check for updates |
-| 하루 한 번 자동으로 업데이트 확인 | Check for updates daily |
-| 로그인 시 자동 실행 | Launch at login |
-| 진단 정보 | Diagnostics (blocked edges, display list) |
-| DockGuard 종료 | Quit DockGuard |
+| Pin the Dock | Turn guarding on/off. The menu bar icon shows a lock while the Dock is pinned |
+| Display for the Dock ▸ | Pick the display that keeps the Dock |
+| Move the Dock to the Chosen Display | Bring the Dock over right now |
+| Settings ▸ | Auto-move, ⌃⌥⌘D shortcut, launch at login, daily update check, language |
+| Check for Updates… | Ask GitHub whether a newer version exists |
+| Diagnostics ▸ | Version, pointer guard state, blocked edges, display list, where the Dock is |
+| Quit DockGuard | |
 
 ## Privacy
 
 - The event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
 - The shortcut uses the system's global hotkey registration (`RegisterEventHotKey`), which only reports that the combination was pressed. Other keystrokes are never seen.
-- The network is used **only to check for updates** — when you click **업데이트 확인…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.
+- The network is used **only to check for updates** — when you click **Check for Updates…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.
 - Updates are never downloaded or installed by the app. It only opens this repository's Releases page in your browser.
 - The only stored data is the on/off setting and the IDs of the chosen displays (`UserDefaults`).
 - Release builds use the Hardened Runtime, so other processes can't inject code and borrow the Accessibility permission.
@@ -112,7 +113,7 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 
 ## Uninstall
 
-1. In the menu, turn off **로그인 시 자동 실행** and click **DockGuard 종료**.
+1. In the menu, turn off **Settings → Launch at Login** and click **Quit DockGuard**.
 2. Move `DockGuard.app` from Applications to the Trash.
 3. Remove DockGuard from System Settings → Privacy & Security → Accessibility with −.
 
@@ -121,6 +122,9 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 | File | Role |
 |---|---|
 | `DockGuard/DockGuardApp.swift` | Menu bar UI |
+| `DockGuard/MenuBarIcon.swift` | Menu bar icon (lock badge while pinned) |
+| `DockGuard/Localizable.xcstrings` | Menu text (Korean source, English translation) |
+| `DockGuard/Assets.xcassets` | App icon |
 | `DockGuard/AppState.swift` | Settings, display layout, permission and tap state |
 | `DockGuard/CursorGuard.swift` | Event tap on a dedicated thread, pointer clamping, health checks |
 | `DockGuard/DisplayLayout.swift` | Display list, blocked edges and target resolution (pure functions) |
@@ -131,8 +135,9 @@ A ⚠️ menu bar icon means the permission is missing. If the permission is on 
 | `DockGuard/DockMover.swift` | Finds which display has the Dock, moves the Dock |
 | `DockGuard/HotKey.swift` | Global shortcut |
 | `DockGuard/UpdateChecker.swift` | New version check (GitHub Releases) |
-| `Config/` | Code signing settings (`Signing.xcconfig`, `Local.xcconfig.example`) |
-| `DockGuardTests/` | Unit tests for edge calculation and target resolution |
+| `Config/` | Code signing settings (`Signing.xcconfig`, `Local.xcconfig.example`), app icon drawing script (`icon/`) |
+| `.github/workflows/test.yml` | CI: unit tests and a Release build on every push and pull request |
+| `DockGuardTests/` | Unit tests (edges, target resolution, tap state, settings, update check) |
 
 Run the tests:
 
@@ -146,7 +151,7 @@ View logs:
 /usr/bin/log show --last 10m --predicate 'subsystem == "local.dockguard.DockGuard"' --style compact
 ```
 
-Design notes and the roadmap are in [PLAN.md](PLAN.md) (Korean).
+Design notes and the roadmap are in [PLAN.md](PLAN.md); versioning and release rules are in [docs/VERSIONING.md](docs/VERSIONING.md) (both in Korean).
 
 ## License
 

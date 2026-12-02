@@ -360,6 +360,22 @@ dock-guard/
 - **GitHub API 요청 한도** (로그인 없이 IP당 시간당 60회) — 수동 확인 + 하루 한 번이면 넉넉함. 한도에 걸리면 "확인 실패"로만 표시.
 - **"네트워크를 쓰지 않는다"는 약속이 바뀜** — 자동 확인을 기본으로 끄고, README·릴리스 설명에 명시.
 
+## 10. 3차 (0.3, 2026-12-02 시작, `phase3` 브랜치)
+
+1. **메뉴 정리** ✅ — 자주 쓰는 것(Dock 고정·Dock 둘 모니터·옮기기)만 위에, 나머지 옵션은 "설정" 하위 메뉴로. "Dock 둘 모니터: 이름" 하위 메뉴에 모니터 목록과 "조합마다 따로 기억" 안내. 로그인 항목 승인 필요는 맨 위 문제 목록으로.
+   - 메뉴 막대 아이콘: 실제로 고정 중(권한 있음·켜짐·Dock 아래·탭 동작)이면 `dock.rectangle` + 자물쇠 배지(둘레를 지워 겹치지 않게), 쉬는 중·꺼짐이면 `dock.rectangle`만, 문제 있으면 경고 삼각형. 템플릿 이미지 (`MenuBarIcon.swift`).
+2. **메뉴 영어 지원** ✅ — `Localizable.xcstrings` (원문 한국어 64개, 영어 번역). 메뉴 밖 문구(위치 이름, 업데이트 실패 이유, Dock 옮기기 결과 등)는 `String(localized:)`. 로그는 한국어 그대로. 한국어 환경 → 한국어, 그 밖 → 영어 (`Bundle.preferredLocalizations`로 확인). 테스트는 지역화된 값과 비교해서 언어와 상관없이 통과.
+3. **앱 아이콘** ✅ — `Config/icon/make-icon.swift`로 그린 1024 원본 → `make-iconset.sh`로 크기별 PNG (`Assets.xcassets/AppIcon`). 파란 바탕 + 화면 + Dock + 자물쇠 배지. 앱 크기 644 → 920 KB (아이콘 리소스).
+   - ✅ 응용 프로그램 폴더에서 아이콘 보임. 처음엔 Finder가 아이콘 없던 예전 설치를 기억해 비어 보였음 → `touch` + `lsregister -f`로 다시 등록하니 해결 (앱 자체에는 16~1024px 모두 들어 있었음).
+4. **CI** ✅ — `.github/workflows/test.yml`: push(main)·PR마다 `macos-26`에서 단위 테스트 + Release 빌드 (서명 없음 = ad-hoc). 로컬에서 서명 설정을 빼고 영어 환경으로 같은 명령을 돌려 통과 확인. README에 배지.
+   - ⏳ GitHub에서 실제로 도는지는 push 후 확인 (`macos-26` 러너 사용 가능 여부 포함)
+- ✅ 메뉴·자물쇠 아이콘·영어 메뉴 수동 확인 (영어 확인은 `open -a DockGuard --args -AppleLanguages '(en)'` — 이미 실행 중이면 인자가 무시되므로 먼저 종료)
+5. **언어 선택** ✅ (사용자 요청) — 설정 → 언어: 시스템 설정 따름 / 한국어 / English. 고르면 앱 설정의 `AppleLanguages`(macOS가 앱별 언어로 읽는 키)를 쓰거나 지움, 우리 키 `appLanguage`에도 저장. 켤 때 언어와 다르면 메뉴에 "언어는 다시 시작하면 바뀌어요" + "지금 다시 시작"(1초 뒤 `open`으로 다시 열고 종료, 앱 경로는 셸 인자로 넘김). 테스트 1개 추가(42개).
+   - ✅ 메뉴에서 언어 바꾸기 → 지금 다시 시작 → 영어로 바뀜, 시스템 설정 따름으로 되돌리면 한국어 (수동 확인)
+6. **배포 준비** — 버전 0.3(빌드 4)으로 올림 (`docs/VERSIONING.md` 규칙: 새 기능 → 부 버전, PR 안에서 올림).
+
+버전 관리·배포 규칙은 `docs/VERSIONING.md`로 정리하고 `CLAUDE.md`에서 참조함 (2026-12-02).
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079

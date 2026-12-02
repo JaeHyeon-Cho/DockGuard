@@ -45,14 +45,14 @@ nonisolated enum UpdateChecker {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            return .failed("연결할 수 없음")
+            return .failed(String(localized: "연결할 수 없음"))
         }
-        guard let http = response as? HTTPURLResponse else { return .failed("응답 형식 오류") }
+        guard let http = response as? HTTPURLResponse else { return .failed(String(localized: "응답 형식 오류")) }
         switch http.statusCode {
         case 200: break
-        case 404: return .failed("릴리스를 찾을 수 없음")
-        case 403, 429: return .failed("요청이 많아 잠시 뒤 다시 시도")
-        default: return .failed("서버 응답 \(http.statusCode)")
+        case 404: return .failed(String(localized: "릴리스를 찾을 수 없음"))
+        case 403, 429: return .failed(String(localized: "요청이 많아 잠시 뒤 다시 시도"))
+        default: return .failed(String(localized: "서버 응답 \(http.statusCode)"))
         }
         return evaluate(data, currentVersion: currentVersion)
     }
@@ -62,16 +62,16 @@ nonisolated enum UpdateChecker {
     /// API 응답을 해석해서 결과를 정한다.
     static func evaluate(_ data: Data, currentVersion: String) -> Result {
         guard let release = try? JSONDecoder().decode(Release.self, from: data) else {
-            return .failed("응답 형식 오류")
+            return .failed(String(localized: "응답 형식 오류"))
         }
         // /releases/latest는 원래 초안·사전 출시를 주지 않지만, 혹시 와도 무시한다.
         guard !release.draft, !release.prerelease else { return .upToDate(current: currentVersion) }
         guard let newer = isNewer(release.tagName, than: currentVersion) else {
-            return .failed("버전을 읽을 수 없음 (\(release.tagName))")
+            return .failed(String(localized: "버전을 읽을 수 없음 (\(release.tagName))"))
         }
         guard newer else { return .upToDate(current: currentVersion) }
         guard let page = trustedPage(release.htmlURL) else {
-            return .failed("릴리스 주소가 이 저장소가 아님")
+            return .failed(String(localized: "릴리스 주소가 이 저장소가 아님"))
         }
         return .available(version: normalized(release.tagName), page: page)
     }

@@ -94,6 +94,51 @@ final class AppState {
         return nil
     }
 
+    /// 메뉴 언어. 시스템 설정을 따르거나 한국어·영어로 고정한다. 바꾸면 다시 시작해야 적용된다.
+    enum AppLanguage: String, CaseIterable, Identifiable {
+        case system, ko, en
+        var id: String { rawValue }
+        /// 언어 이름은 그 언어로 표시한다 (다른 언어 메뉴에서도 알아볼 수 있게)
+        var nativeName: String {
+            switch self {
+            case .system: String(localized: "시스템 설정 따름")
+            case .ko: "한국어"
+            case .en: "English"
+            }
+        }
+    }
+
+    var appLanguage: AppLanguage {
+        didSet {
+            guard loaded, appLanguage != oldValue else { return }
+            defaults.set(appLanguage.rawValue, forKey: Keys.appLanguage)
+            // macOS가 앱별 언어를 고를 때 보는 키. 앱 실행 시에만 읽으므로 다시 시작해야 적용된다.
+            if appLanguage == .system {
+                defaults.removeObject(forKey: Keys.appleLanguages)
+            } else {
+                defaults.set([appLanguage.rawValue], forKey: Keys.appleLanguages)
+            }
+            Log.app.notice("메뉴 언어 \(self.appLanguage.rawValue, privacy: .public) (다시 시작하면 적용)")
+        }
+    }
+    /// 앱을 켤 때의 언어 설정. 지금 설정과 다르면 메뉴에 "다시 시작" 안내를 띄운다.
+    private var launchLanguage: AppLanguage = .system
+    var isRestartNeededForLanguage: Bool { appLanguage != launchLanguage }
+
+    /// 앱을 다시 시작한다 (언어 변경 적용용). 1초 뒤 다시 열고 지금 앱은 끝낸다.
+    func relaunch() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // 앱 경로는 인자($0)로 넘겨서 셸 명령에 섞이지 않게 한다.
+        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundleURL.path]
+        do {
+            try process.run()
+            NSApp.terminate(nil)
+        } catch {
+            Log.app.error("다시 시작 실패: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     /// 대상이 바뀌거나 모니터 조합이 바뀌면 Dock을 자동으로 대상 모니터로 옮긴다
     var autoMoveDock: Bool {
         didSet {
@@ -120,9 +165,15 @@ final class AppState {
         !permissions.isTrusted || tapState == .failed
     }
 
-    var menuBarSymbol: String {
-        if hasProblem { return "exclamationmark.triangle" }
-        return enabled ? "dock.rectangle" : "rectangle.dashed"
+    /// 메뉴 막대 아이콘: 문제 있음 ⚠️ / 실제로 고정 중 🔒 / 쉬는 중·꺼짐
+    var menuBarIcon: MenuBarIcon.Kind {
+        if hasProblem { return .problem }
+        return isGuardNeeded && tapState == .running ? .locked : .unlocked
+    }
+
+    /// 지금 대상 모니터 이름 (메뉴 표시용)
+    var targetName: String? {
+        DisplayLayout.targetIndex(of: targetUUID, in: displays).map { displayNames[$0] }
     }
 
     // MARK: -
@@ -141,6 +192,8 @@ final class AppState {
         static let hotKeyEnabled = "hotKeyEnabled"
         static let autoCheckUpdates = "autoCheckUpdates"
         static let lastUpdateCheck = "lastUpdateCheck"
+        static let appLanguage = "appLanguage"
+        static let appleLanguages = "AppleLanguages"
     }
 
     /// 지금 적용 중인 여백 (진단 정보 표시용)
@@ -161,6 +214,8 @@ final class AppState {
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
+        appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
+        launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
         if defaults.object(forKey: Keys.edgeMargin) != nil {
             let r = CursorGuard.marginRange
@@ -308,7 +363,7 @@ final class AppState {
     func refreshDockLocation() {
         let found = DockLocator.locate(in: displays)
         if found?.index != dockLocationIndex { dockLocationIndex = found?.index }
-        let text = found.map { "\(displayNames[$0.index]) (\($0.method.rawValue))" } ?? "알 수 없음"
+        let text = found.map { "\(displayNames[$0.index]) (\($0.method.label))" } ?? String(localized: "알 수 없음")
         if text != dockLocation { dockLocation = text }
     }
 
@@ -350,8 +405,8 @@ final class AppState {
         defer { isMovingDock = false }
         let r = await DockMover.moveDock(to: target, displays: displays, names: displayNames)
         lastMoveResult = r.moved
-            ? "옮김 · \(r.before) → \(r.after)"
-            : "옮기지 못함 · Dock 위치: \(r.after)"
+            ? String(localized: "옮김 · \(r.before) → \(r.after)")
+            : String(localized: "옮기지 못함 · Dock 위치: \(r.after)")
         Log.app.notice("Dock 옮기기 (\(reason, privacy: .public)): \(self.lastMoveResult ?? "", privacy: .public) · \(r.elapsed, format: .fixed(precision: 2), privacy: .public)초")
         refreshDockLocation()
     }

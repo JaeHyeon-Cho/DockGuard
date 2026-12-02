@@ -2,6 +2,8 @@
 
 [English](README.md) | **한국어**
 
+[![Test](https://github.com/JaeHyeon-Cho/DockGuard/actions/workflows/test.yml/badge.svg)](https://github.com/JaeHyeon-Cho/DockGuard/actions/workflows/test.yml)
+
 모니터를 여러 대 쓸 때 Dock이 다른 모니터로 넘어가지 않게, 정해 둔 모니터에만 고정해 주는 macOS 메뉴 막대 앱입니다.
 
 macOS는 Dock이 없는 모니터의 아래쪽 끝에 커서를 대고 있으면 Dock을 그 모니터로 옮깁니다. DockGuard는 그런 모니터에서 커서가 아래쪽 끝에 닿지 못하게 1pt 위에서 멈춥니다. 모니터 사이를 오가는 통로(바로 아래에 다른 모니터가 붙어 있는 구간)는 막지 않습니다.
@@ -23,7 +25,7 @@ macOS는 Dock이 없는 모니터의 아래쪽 끝에 커서를 대고 있으면
 - macOS 15 이상 (Intel, Apple Silicon)
 - Dock이 화면 **아래쪽**에 있을 때 막습니다. 왼쪽·오른쪽에 두면 macOS가 원래 Dock을 맨 끝 모니터에 고정하므로, DockGuard는 자동으로 쉽니다.
 - Dock 자동 숨김을 켜도 동작합니다.
-- 메뉴는 한국어로만 되어 있습니다.
+- 메뉴는 시스템 언어에 따라 한국어 또는 영어로 나옵니다. **설정 → 언어**에서 직접 고를 수도 있습니다 (다시 시작하면 적용).
 
 ## 설치
 
@@ -73,9 +75,9 @@ Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
 1. **손쉬운 사용** 권한을 허용합니다 (시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용). 커서 위치를 고치려면 꼭 필요합니다.
 2. 메뉴 막대 아이콘 → **Dock 둘 모니터**에서 모니터를 고릅니다.
 3. Dock이 다른 모니터에 있으면 자동으로 옮겨집니다. 메뉴의 **Dock을 대상 모니터로 옮기기**로 직접 옮길 수도 있습니다. 옮기는 동안(1초 이내) 커서가 잠깐 움직였다 돌아옵니다.
-4. 원하면 **로그인 시 자동 실행**을 켭니다.
+4. 원하면 **설정 → 로그인 시 자동 실행**을 켭니다.
 
-메뉴 막대 아이콘이 ⚠️로 바뀌면 권한이 없다는 뜻입니다. 권한이 켜져 있는데도 동작하지 않으면, 손쉬운 사용 목록에서 DockGuard를 −로 지우고 다시 추가하세요.
+메뉴 막대 아이콘에 🔒가 보이면 Dock을 고정하고 있는 중이고, ⚠️로 바뀌면 권한이 없다는 뜻입니다. 권한이 켜져 있는데도 동작하지 않으면, 손쉬운 사용 목록에서 DockGuard를 −로 지우고 다시 추가하세요.
 
 ## 개인정보
 
@@ -97,7 +99,7 @@ Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
 
 ## 지우기
 
-1. 메뉴에서 **로그인 시 자동 실행**을 끄고 **DockGuard 종료**를 누릅니다.
+1. 메뉴에서 **설정 → 로그인 시 자동 실행**을 끄고 **DockGuard 종료**를 누릅니다.
 2. 응용 프로그램 폴더에서 `DockGuard.app`을 휴지통에 넣습니다.
 3. 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 DockGuard를 −로 지웁니다.
 
@@ -106,6 +108,9 @@ Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
 | 파일 | 역할 |
 |---|---|
 | `DockGuard/DockGuardApp.swift` | 메뉴 막대 UI |
+| `DockGuard/MenuBarIcon.swift` | 메뉴 막대 아이콘 (고정 중 자물쇠) |
+| `DockGuard/Localizable.xcstrings` | 메뉴 문구 (한국어 원문, 영어 번역) |
+| `DockGuard/Assets.xcassets` | 앱 아이콘 |
 | `DockGuard/AppState.swift` | 설정 저장, 모니터 배치·권한·탭 상태 묶기 |
 | `DockGuard/CursorGuard.swift` | 이벤트 탭(전용 스레드), 커서 위치 고정, 탭 점검·재생성 |
 | `DockGuard/DisplayLayout.swift` | 모니터 목록, 막을 구간·대상 계산 (순수 함수) |
@@ -116,8 +121,9 @@ Xcode에서 `DockGuard.xcodeproj`를 열어 빌드해도 됩니다.
 | `DockGuard/DockMover.swift` | Dock이 있는 모니터 찾기, Dock 옮기기 |
 | `DockGuard/HotKey.swift` | 전역 단축키 |
 | `DockGuard/UpdateChecker.swift` | 새 버전 확인 (GitHub Releases) |
-| `Config/` | 서명 설정 (`Signing.xcconfig`, `Local.xcconfig.example`) |
-| `DockGuardTests/` | 구간 계산·대상 결정 단위 테스트 |
+| `Config/` | 서명 설정 (`Signing.xcconfig`, `Local.xcconfig.example`), 앱 아이콘 그리는 스크립트 (`icon/`) |
+| `.github/workflows/test.yml` | CI: push·PR마다 단위 테스트와 Release 빌드 |
+| `DockGuardTests/` | 단위 테스트 (막는 구간, 대상 결정, 탭 상태, 설정, 업데이트 확인) |
 
 테스트 실행:
 
@@ -131,7 +137,7 @@ xcodebuild test -project DockGuard.xcodeproj -scheme DockGuard -derivedDataPath 
 /usr/bin/log show --last 10m --predicate 'subsystem == "local.dockguard.DockGuard"' --style compact
 ```
 
-개발 과정과 남은 일은 [PLAN.md](PLAN.md)에 있습니다 (한국어).
+개발 과정과 남은 일은 [PLAN.md](PLAN.md)에, 버전 관리·배포 규칙은 [docs/VERSIONING.md](docs/VERSIONING.md)에 있습니다.
 
 ## 라이선스
 

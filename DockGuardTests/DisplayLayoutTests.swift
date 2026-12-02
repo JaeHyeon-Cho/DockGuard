@@ -103,7 +103,8 @@ struct DisplayLayoutTests {
     @Test func 같은_이름_2대는_왼쪽_오른쪽() {
         // 목록 순서와 화면 위치가 달라도 x 좌표로 정한다
         let names = DisplayLayout.menuNames([("내장", builtin), ("LG UltraFine", fiveKB), ("LG UltraFine", fiveKA)])
-        #expect(names == ["내장", "LG UltraFine (오른쪽)", "LG UltraFine (왼쪽)"])
+        let (left, right) = (String(localized: "왼쪽"), String(localized: "오른쪽"))
+        #expect(names == ["내장", "LG UltraFine (\(right))", "LG UltraFine (\(left))"])
     }
 
     @Test func 같은_이름_3대는_번호() {
@@ -111,7 +112,8 @@ struct DisplayLayoutTests {
         let b = CGRect(x: 100, y: 0, width: 100, height: 100)
         let c = CGRect(x: 200, y: 0, width: 100, height: 100)
         let names = DisplayLayout.menuNames([("M", c), ("M", a), ("M", b)])
-        #expect(names == ["M (왼쪽에서 3번째)", "M (왼쪽에서 1번째)", "M (왼쪽에서 2번째)"])
+        let nth = { (n: Int) in String(localized: "왼쪽에서 \(n)번째") }
+        #expect(names == ["M (\(nth(3)))", "M (\(nth(1)))", "M (\(nth(2)))"])
     }
 
     @Test func 대상_UUID로_찾기() {

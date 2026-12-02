@@ -5,12 +5,19 @@ struct DockGuardApp: App {
     @State private var state = AppState()
 
     var body: some Scene {
-        MenuBarExtra("DockGuard", systemImage: state.menuBarSymbol) {
+        MenuBarExtra {
             MenuContent(state: state)
+        } label: {
+            Image(nsImage: MenuBarIcon.image(state.menuBarIcon))
         }
     }
 }
 
+/// 메뉴 구성
+/// - 맨 위: 새 버전 알림, 바로 손봐야 하는 문제
+/// - 자주 쓰는 것: Dock 고정, Dock 둘 모니터, Dock 옮기기
+/// - 설정 하위 메뉴: 한 번 정하면 잘 안 바꾸는 옵션
+/// - 업데이트 확인, 진단 정보, 종료
 struct MenuContent: View {
     @Bindable var state: AppState
 
@@ -23,16 +30,10 @@ struct MenuContent: View {
 
         Toggle("Dock 고정", isOn: $state.enabled)
         if state.enabled && !state.dockOrientation.movesBetweenDisplays {
-            Text("Dock이 화면 옆에 있어서 막지 않아요 (옆에 있으면 모니터를 옮겨 다니지 않음)")
+            Text("Dock이 화면 옆에 있어서 막지 않아요")
         }
 
-        Picker("Dock 둘 모니터", selection: $state.targetUUID) {
-            ForEach(Array(state.displays.enumerated()), id: \.element.id) { index, display in
-                Text(state.displayNames[index]).tag(Optional(display.uuid))
-            }
-        }
-
-        Text("연결된 모니터 조합마다 따로 기억합니다 (예: 클램쉘일 때와 덮개를 열었을 때)")
+        targetMenu
 
         if state.isGuardNeeded {
             if state.isMovingDock {
@@ -42,35 +43,15 @@ struct MenuContent: View {
             }
             Button("Dock을 대상 모니터로 옮기기") { state.moveDockToTarget() }
                 .disabled(state.isMovingDock)
-            Toggle("대상이 바뀌면 Dock 자동으로 옮기기", isOn: $state.autoMoveDock)
         }
 
         Divider()
-        Toggle("단축키 \(HotKey.defaultLabel)로 Dock 고정 켜기/끄기", isOn: $state.hotKeyEnabled)
-        if state.hotKeyFailed {
-            Text("⚠️ \(HotKey.defaultLabel)를 다른 앱이 쓰고 있어 등록하지 못했어요")
-        }
-        Toggle("로그인 시 자동 실행", isOn: Binding(
-            get: { state.loginItem.isEnabled || state.loginItem.needsApproval },
-            set: { state.loginItem.setEnabled($0) }
-        ))
-        if state.loginItem.needsApproval {
-            Text("⚠️ 시스템 설정 → 일반 → 로그인 항목에서 DockGuard를 허용해 주세요")
-            Button("로그인 항목 설정 열기…") { state.loginItem.openSettings() }
-        }
-        if let error = state.loginItem.lastError {
-            Text("⚠️ 자동 실행 설정 실패: \(error)")
-        }
-
-        Divider()
+        settingsMenu
         Button("업데이트 확인…") { state.checkForUpdates() }
             .disabled(state.updateStatus == .checking)
         if let text = updateStatusText {
             Text(text)
         }
-        Toggle("하루 한 번 자동으로 업데이트 확인", isOn: $state.autoCheckUpdates)
-
-        Divider()
         diagnostics
 
         Divider()
@@ -78,7 +59,7 @@ struct MenuContent: View {
             .keyboardShortcut("q")
     }
 
-    /// 지금 막기가 제대로 동작하지 않는 이유
+    /// 지금 막기가 제대로 동작하지 않는 이유 — 사용자가 손봐야 하는 것만
     @ViewBuilder
     private var problems: some View {
         if !state.permissions.isTrusted {
@@ -92,11 +73,68 @@ struct MenuContent: View {
             Button("다시 시도") { state.retryTap() }
             Divider()
         }
+        if state.loginItem.needsApproval {
+            Text("⚠️ 로그인 시 자동 실행을 허용해 주세요")
+            Button("로그인 항목 설정 열기…") { state.loginItem.openSettings() }
+            Divider()
+        }
+    }
+
+    /// "Dock 둘 모니터: 내장 Retina 디스플레이" ▸ 모니터 목록
+    private var targetMenu: some View {
+        Menu {
+            Picker(selection: $state.targetUUID) {
+                ForEach(Array(state.displays.enumerated()), id: \.element.id) { index, display in
+                    Text(verbatim: state.displayNames[index]).tag(Optional(display.uuid))
+                }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.inline)
+            Divider()
+            Text("모니터 조합마다 따로 기억합니다")
+            Text("(예: 노트북 덮개를 닫았을 때와 열었을 때)")
+        } label: {
+            if let name = state.targetName {
+                Text("Dock 둘 모니터: \(name)")
+            } else {
+                Text("Dock 둘 모니터")
+            }
+        }
+    }
+
+    private var settingsMenu: some View {
+        Menu("설정") {
+            Toggle("대상이 바뀌면 Dock 자동으로 옮기기", isOn: $state.autoMoveDock)
+            Toggle("단축키 \(HotKey.defaultLabel)로 Dock 고정 켜기/끄기", isOn: $state.hotKeyEnabled)
+            if state.hotKeyFailed {
+                Text("⚠️ \(HotKey.defaultLabel)를 다른 앱이 쓰고 있어 등록하지 못했어요")
+            }
+            Toggle("로그인 시 자동 실행", isOn: Binding(
+                get: { state.loginItem.isEnabled || state.loginItem.needsApproval },
+                set: { state.loginItem.setEnabled($0) }
+            ))
+            if let error = state.loginItem.lastError {
+                Text("⚠️ 자동 실행 설정 실패: \(error)")
+            }
+            Divider()
+            Toggle("하루 한 번 자동으로 업데이트 확인", isOn: $state.autoCheckUpdates)
+            Divider()
+            Picker("언어", selection: $state.appLanguage) {
+                ForEach(AppState.AppLanguage.allCases) { language in
+                    Text(verbatim: language.nativeName).tag(language)
+                }
+            }
+            if state.isRestartNeededForLanguage {
+                Text("언어는 다시 시작하면 바뀌어요")
+                Button("지금 다시 시작") { state.relaunch() }
+            }
+        }
     }
 
     private var diagnostics: some View {
         Menu("진단 정보") {
-            Text("DockGuard \(UpdateChecker.currentVersion)")
+            Text(verbatim: "DockGuard \(UpdateChecker.currentVersion)")
             Text("커서 감시: \(tapStateText)")
             Text("받은 이벤트 \(state.stats.events) · 막은 횟수 \(state.stats.blocks)")
             Text("탭 재활성화 \(state.stats.reenables) · 탭 재생성 \(state.stats.restarts)")
@@ -104,17 +142,17 @@ struct MenuContent: View {
             Divider()
             Text("모니터")
             ForEach(Array(state.displays.enumerated()), id: \.element.id) { index, display in
-                Text("  \(display.uuid == state.targetUUID ? "● " : "○ ")\(state.displayNames[index])  \(Self.describe(display.bounds))")
+                Text(verbatim: "  \(display.uuid == state.targetUUID ? "● " : "○ ")\(state.displayNames[index])  \(Self.describe(display.bounds))")
             }
             Text("막는 구간")
             if state.edges.isEmpty {
                 Text("  없음")
             }
             ForEach(Array(state.edges.enumerated()), id: \.offset) { _, edge in
-                Text("  y \(Int(edge.edgeY)) · x \(Int(edge.minX)) ~ \(Int(edge.maxX))")
+                Text(verbatim: "  y \(Int(edge.edgeY)) · x \(Int(edge.minX)) ~ \(Int(edge.maxX))")
             }
             Divider()
-            Text("Dock 위치: \(state.dockLocation ?? "알 수 없음")")
+            Text("Dock 위치: \(state.dockLocation ?? String(localized: "알 수 없음"))")
             if let result = state.lastMoveResult {
                 Text("마지막 옮기기: \(result)")
             }
@@ -126,22 +164,22 @@ struct MenuContent: View {
     private var updateStatusText: String? {
         switch state.updateStatus {
         case .idle: nil
-        case .checking: "확인 중…"
-        case .result(.upToDate(let current)): "최신 버전이에요 (\(current))"
-        case .result(.available(let version, _)): "새 버전 \(version) 있음 (맨 위에서 받기)"
-        case .result(.failed(let reason)): "⚠️ 확인하지 못했어요: \(reason)"
+        case .checking: String(localized: "확인 중…")
+        case .result(.upToDate(let current)): String(localized: "최신 버전이에요 (\(current))")
+        case .result(.available(let version, _)): String(localized: "새 버전 \(version) 있음 (맨 위에서 받기)")
+        case .result(.failed(let reason)): String(localized: "⚠️ 확인하지 못했어요: \(reason)")
         }
     }
 
     private var tapStateText: String {
         switch state.tapState {
-        case .running: "동작 중"
+        case .running: String(localized: "동작 중")
         case .starting, .stopped:
-            if !state.permissions.isTrusted { "멈춤 (권한 없음)" }
-            else if !state.enabled { "꺼짐" }
-            else if !state.dockOrientation.movesBetweenDisplays { "쉬는 중 (Dock이 옆에 있음)" }
-            else { "시작 중…" }
-        case .failed: "시작 실패"
+            if !state.permissions.isTrusted { String(localized: "멈춤 (권한 없음)") }
+            else if !state.enabled { String(localized: "꺼짐") }
+            else if !state.dockOrientation.movesBetweenDisplays { String(localized: "쉬는 중 (Dock이 옆에 있음)") }
+            else { String(localized: "시작 중…") }
+        case .failed: String(localized: "시작 실패")
         }
     }
 
