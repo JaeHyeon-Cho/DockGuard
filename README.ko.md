@@ -137,7 +137,7 @@ xcodebuild test -project DockGuard.xcodeproj -scheme DockGuard -derivedDataPath 
 /usr/bin/log show --last 10m --predicate 'subsystem == "local.dockguard.DockGuard"' --style compact
 ```
 
-개발 과정과 남은 일은 [PLAN.md](PLAN.md)에 있습니다 (한국어).
+개발 과정과 남은 일은 [PLAN.md](PLAN.md)에, 버전 관리·배포 규칙은 [docs/VERSIONING.md](docs/VERSIONING.md)에 있습니다.
 
 ## 라이선스
 

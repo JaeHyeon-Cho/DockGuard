@@ -151,7 +151,7 @@ View logs:
 /usr/bin/log show --last 10m --predicate 'subsystem == "local.dockguard.DockGuard"' --style compact
 ```
 
-Design notes and the roadmap are in [PLAN.md](PLAN.md) (Korean).
+Design notes and the roadmap are in [PLAN.md](PLAN.md); versioning and release rules are in [docs/VERSIONING.md](docs/VERSIONING.md) (both in Korean).
 
 ## License
 

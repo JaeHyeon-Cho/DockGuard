@@ -373,6 +373,8 @@ dock-guard/
 5. **언어 선택** ✅ (사용자 요청) — 설정 → 언어: 시스템 설정 따름 / 한국어 / English. 고르면 앱 설정의 `AppleLanguages`(macOS가 앱별 언어로 읽는 키)를 쓰거나 지움, 우리 키 `appLanguage`에도 저장. 켤 때 언어와 다르면 메뉴에 "언어는 다시 시작하면 바뀌어요" + "지금 다시 시작"(1초 뒤 `open`으로 다시 열고 종료, 앱 경로는 셸 인자로 넘김). 테스트 1개 추가(42개).
    - ✅ 메뉴에서 언어 바꾸기 → 지금 다시 시작 → 영어로 바뀜, 시스템 설정 따름으로 되돌리면 한국어 (수동 확인)
 
+버전 관리·배포 규칙은 `docs/VERSIONING.md`로 정리하고 `CLAUDE.md`에서 참조함 (2026-12-02).
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
