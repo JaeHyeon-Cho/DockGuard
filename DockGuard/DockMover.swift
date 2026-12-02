@@ -6,7 +6,15 @@ import CoreGraphics
 /// 1. Dock 프로세스가 가진 Dock 레벨 창의 위치 — 별도 권한 없이 위치(bounds)는 보인다.
 /// 2. 안 되면 NSScreen의 frame과 visibleFrame 차이 (Dock이 있는 모니터만 줄어듦, 자동 숨김이면 못 씀).
 nonisolated enum DockLocator {
-    enum Method: String, Sendable { case dockWindow = "Dock 창", screenInset = "화면 여백" }
+    enum Method: Sendable {
+        case dockWindow, screenInset
+        var label: String {
+            switch self {
+            case .dockWindow: String(localized: "Dock 창")
+            case .screenInset: String(localized: "화면 여백")
+            }
+        }
+    }
 
     /// 찾으면 displays의 인덱스와 쓴 방법. 못 찾으면 nil.
     @MainActor
@@ -100,7 +108,7 @@ enum DockMover {
 
     static func moveDock(to target: Int, displays: [DisplayInfo], names: [String]) async -> Result {
         let started = Date()
-        let describe: (Int?) -> String = { $0.map { names[$0] } ?? "알 수 없음" }
+        let describe: (Int?) -> String = { $0.map { names[$0] } ?? String(localized: "알 수 없음") }
         let before = DockLocator.locate(in: displays)?.index
 
         guard !isRunning, displays.indices.contains(target) else {

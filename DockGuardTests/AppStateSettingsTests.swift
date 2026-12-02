@@ -48,4 +48,23 @@ struct AppStateSettingsTests {
         defaults.set(stored, forKey: "edgeMargin")
         #expect(AppState(defaults: defaults).edgeMargin == expected)
     }
+
+    @Test func 언어_설정() {
+        defer { cleanUp() }
+        let state = AppState(defaults: defaults)
+        #expect(state.appLanguage == .system)
+        #expect(!state.isRestartNeededForLanguage)
+
+        state.appLanguage = .en
+        #expect(defaults.stringArray(forKey: "AppleLanguages") == ["en"])   // macOS가 앱별 언어로 읽는 키
+        #expect(state.isRestartNeededForLanguage)                           // 켤 때와 다르면 다시 시작 안내
+
+        let reopened = AppState(defaults: defaults)
+        #expect(reopened.appLanguage == .en)
+        #expect(!reopened.isRestartNeededForLanguage)
+
+        reopened.appLanguage = .system                                      // 시스템 설정 따름 → 앱 설정에서 키를 지움
+        // (지우면 defaults.object는 시스템 전체 언어를 대신 돌려주므로, 앱 자체 설정에 남았는지를 본다)
+        #expect(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"] == nil)
+    }
 }
