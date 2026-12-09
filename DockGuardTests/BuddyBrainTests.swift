@@ -86,39 +86,42 @@ struct BuddyBrainTests {
     // MARK: - 타이핑 세기
 
     @Test func 타이핑_세기_보통_빠름_폭발() {
-        // 0.1초마다 키: 초당 10타 → 폭발, 0.1초마다 번갈아 0·1 → 초당 5타 → 빠름
+        // 0.1초마다 키 하나 = 초당 10타 → 3초 동안 꾸준히 치면 폭발 (기준 9타)
         var blazing = BuddyBrain(now: start)
-        _ = run(&blazing, from: start, seconds: 2, keysPerTick: 1)
+        let t = run(&blazing, from: start, seconds: 3, keysPerTick: 1)
         #expect(blazing.mood == .excited)
         #expect(blazing.heat == .blazing)
+        #expect(blazing.typingRate == 10)
 
+        // 10번에 7번 키 = 초당 7타 → 빠름 (기준 5~9타)
         var fast = BuddyBrain(now: start)
-        var t = start
-        for i in 1...20 {
-            t = start.addingTimeInterval(Double(i) / 10)
-            fast.update(keys: i % 2, clicks: 0, now: t)
-        }
+        for i in 1...30 { fast.update(keys: i % 10 < 7 ? 1 : 0, clicks: 0, now: start.addingTimeInterval(Double(i) / 10)) }
         #expect(fast.heat == .fast)
 
+        // 초당 4타 → 보통 (기준 5타 미만)
         var normal = BuddyBrain(now: start)
-        for i in 1...20 {
-            t = start.addingTimeInterval(Double(i) / 10)
-            normal.update(keys: i % 4 == 0 ? 1 : 0, clicks: 0, now: t)   // 초당 2.5타
-        }
-        #expect(normal.mood == .excited || normal.mood == .idle)
+        for i in 1...30 { normal.update(keys: i % 5 < 2 ? 1 : 0, clicks: 0, now: start.addingTimeInterval(Double(i) / 10)) }
         #expect(normal.heat == .normal)
+        _ = t
+    }
+
+    @Test func 잠깐_몰아쳐서는_폭발_안_함() {
+        // 1초만 초당 10타로 치면 3초 평균은 3.3타 → 보통 (빠름 기준 5타 미만)
+        var brain = BuddyBrain(now: start)
+        _ = run(&brain, from: start, seconds: 1, keysPerTick: 1)
+        #expect(brain.heat == .normal)
     }
 
     @Test func 빠르기_기준() {
-        #expect(BuddyBrain.heat(forRate: 3.9) == .normal)
-        #expect(BuddyBrain.heat(forRate: 4) == .fast)
-        #expect(BuddyBrain.heat(forRate: 6.9) == .fast)
-        #expect(BuddyBrain.heat(forRate: 7) == .blazing)
+        #expect(BuddyBrain.heat(forRate: 4.9) == .normal)
+        #expect(BuddyBrain.heat(forRate: 5) == .fast)
+        #expect(BuddyBrain.heat(forRate: 8.9) == .fast)
+        #expect(BuddyBrain.heat(forRate: 9) == .blazing)
     }
 
     @Test func 멈추면_세기도_바로_보통() {
         var brain = BuddyBrain(now: start)
-        let t = run(&brain, from: start, seconds: 2, keysPerTick: 1)
+        let t = run(&brain, from: start, seconds: 3, keysPerTick: 1)
         #expect(brain.heat == .blazing)
         _ = run(&brain, from: t, seconds: 0.5)
         #expect(brain.mood == .idle)
@@ -129,10 +132,25 @@ struct BuddyBrainTests {
         var brain = BuddyBrain(now: start)
         var t = start
         var changes = 0
-        for i in 1...20 {
+        for i in 1...30 {
             t = start.addingTimeInterval(Double(i) / 10)
             if brain.update(keys: 1, clicks: 0, now: t) { changes += 1 }
         }
         #expect(changes >= 2)   // 평소→신남(보통), 보통→빠름→폭발
+    }
+
+    // MARK: - 말풍선 한마디
+
+    @Test func 기분마다_한마디가_있고_돌아가며_나옴() {
+        for mood in BuddyMood.allCases {
+            for heat in [BuddyHeat.normal, .fast, .blazing] {
+                #expect(!BuddyLines.lines(mood: mood, heat: heat).isEmpty)
+            }
+        }
+        let a = BuddyLines.line(mood: .idle, heat: .normal, index: 0)
+        let b = BuddyLines.line(mood: .idle, heat: .normal, index: 1)
+        #expect(a != b)                                                          // 연달아 같은 말 없음
+        #expect(BuddyLines.line(mood: .idle, heat: .normal, index: -1) == BuddyLines.lines(mood: .idle, heat: .normal).last)
+        #expect(BuddyLines.lines(mood: .excited, heat: .blazing) != BuddyLines.lines(mood: .excited, heat: .normal))
     }
 }

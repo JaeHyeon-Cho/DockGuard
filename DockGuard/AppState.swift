@@ -70,12 +70,52 @@ final class AppState {
     }
     /// 친구 창. 켰을 때만 만든다.
     private var buddy: BuddyController?
+    enum BuddySize: String, CaseIterable, Identifiable {
+        case small, medium, large
+        var id: String { rawValue }
+        var scale: CGFloat { switch self { case .small: 0.75; case .medium: 1; case .large: 1.3 } }
+        var label: String {
+            switch self {
+            case .small: String(localized: "작게")
+            case .medium: String(localized: "보통")
+            case .large: String(localized: "크게")
+            }
+        }
+    }
+    /// 설정 ▸ Dock 친구 ▸ 크기
+    var buddySize: BuddySize {
+        didSet {
+            guard loaded, buddySize != oldValue else { return }
+            defaults.set(buddySize.rawValue, forKey: Keys.buddySize)
+            applyBuddyAppearance()
+        }
+    }
+    /// 설정 ▸ Dock 친구 ▸ 투명도 (1 = 불투명)
+    static let buddyOpacities: [Double] = [1, 0.75, 0.5]
+    var buddyOpacity: Double {
+        didSet {
+            guard loaded, buddyOpacity != oldValue else { return }
+            defaults.set(buddyOpacity, forKey: Keys.buddyOpacity)
+            applyBuddyAppearance()
+        }
+    }
+    /// 설정 ▸ Dock 친구 ▸ 자리 (Dock 오른쪽·왼쪽)
+    var buddyCorner: BuddyCorner {
+        didSet {
+            guard loaded, buddyCorner != oldValue else { return }
+            defaults.set(buddyCorner.rawValue, forKey: Keys.buddyCorner)
+            repositionBuddy()
+        }
+    }
+
     /// 드래그해 놓은 친구 자리: 모니터 조합 키 → [x, y] (Cocoa 좌표)
     private var buddyPositions: [String: [Double]] = [:]
     /// 지금 모니터 조합에서 친구를 옮긴 적이 있는지 (메뉴의 "위치 초기화" 표시용)
     var hasCustomBuddyPosition: Bool { buddyPositions[configurationKey] != nil }
     /// 진단 정보용: 친구 자리와 Dock 막대 위치
-    var buddyDiagnostics: (frame: CGRect?, dockBar: CGRect?) { (buddy?.lastFrame, buddy?.lastDockBar) }
+    var buddyDiagnostics: (frame: CGRect?, dockBar: CGRect?, typingRate: Double, peakTypingRate: Double) {
+        (buddy?.lastFrame, buddy?.lastDockBar, buddy?.typingRate ?? 0, buddy?.peakTypingRate ?? 0)
+    }
 
     /// 단축키(⌃⌥⌘D)로 "Dock 고정" 켜기/끄기
     var hotKeyEnabled: Bool {
@@ -212,6 +252,9 @@ final class AppState {
         static let appLanguage = "appLanguage"
         static let buddyEnabled = "buddyEnabled"
         static let buddyPositions = "buddyPositions"
+        static let buddySize = "buddySize"
+        static let buddyOpacity = "buddyOpacity"
+        static let buddyCorner = "buddyCorner"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -228,13 +271,16 @@ final class AppState {
     /// - Parameter defaults: 설정 저장소. 테스트에서는 임시 저장소를 넣는다.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false, Keys.buddyEnabled: false])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false, Keys.buddyEnabled: false, Keys.buddyOpacity: 1.0])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
         buddyEnabled = defaults.bool(forKey: Keys.buddyEnabled)
         buddyPositions = defaults.dictionary(forKey: Keys.buddyPositions) as? [String: [Double]] ?? [:]
+        buddySize = defaults.string(forKey: Keys.buddySize).flatMap(BuddySize.init(rawValue:)) ?? .medium
+        buddyOpacity = min(max(defaults.double(forKey: Keys.buddyOpacity), 0.2), 1)
+        buddyCorner = defaults.string(forKey: Keys.buddyCorner).flatMap(BuddyCorner.init(rawValue:)) ?? .right
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -372,6 +418,7 @@ final class AppState {
             if buddy == nil {
                 let controller = BuddyController()
                 controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
+                controller.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
                 buddy = controller
             }
             buddy?.show()
@@ -388,9 +435,15 @@ final class AppState {
             dockIndex: dockLocationIndex,
             targetIndex: DisplayLayout.targetIndex(of: targetUUID, in: displays),
             orientation: dockOrientation,
-            corner: .right,
+            corner: buddyCorner,
             customOrigin: buddyPositions[configurationKey].flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }
         )
+    }
+
+    private func applyBuddyAppearance() {
+        guard !isTestHost else { return }
+        buddy?.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
+        repositionBuddy()
     }
 
     private func saveBuddyPosition(_ origin: CGPoint) {

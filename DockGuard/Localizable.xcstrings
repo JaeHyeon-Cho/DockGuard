@@ -82,6 +82,22 @@
         }
       }
     },
+    "Dock 오른쪽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right of the Dock"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock 오른쪽"
+          }
+        }
+      }
+    },
     "Dock 옮기는 중… (마우스를 움직이지 마세요)": {
       "localizations": {
         "en": {
@@ -94,6 +110,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dock 옮기는 중… (마우스를 움직이지 마세요)"
+          }
+        }
+      }
+    },
+    "Dock 왼쪽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left of the Dock"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock 왼쪽"
           }
         }
       }
@@ -194,6 +226,22 @@
         }
       }
     },
+    "Dock은 내가 지킨다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm guarding the Dock"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock은 내가 지킨다"
+          }
+        }
+      }
+    },
     "Dock을 대상 모니터로 옮기기": {
       "localizations": {
         "en": {
@@ -222,6 +270,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dock이 화면 옆에 있어서 막지 않아요"
+          }
+        }
+      }
+    },
+    "zzz… 응?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zzz… huh?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zzz… 응?"
           }
         }
       }
@@ -338,6 +402,22 @@
         }
       }
     },
+    "같이 치는 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing with you"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같이 치는 중"
+          }
+        }
+      }
+    },
     "권한 요청…": {
       "localizations": {
         "en": {
@@ -366,6 +446,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "꺼짐"
+          }
+        }
+      }
+    },
+    "꿈에서 타이핑 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing in my dreams"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "꿈에서 타이핑 중"
+          }
+        }
+      }
+    },
+    "냐옹?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meow?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "냐옹?"
           }
         }
       }
@@ -430,6 +542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "동작 중"
+          }
+        }
+      }
+    },
+    "드래그해 옮긴 자리를 쓰는 중이에요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using the position you dragged it to"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드래그해 옮긴 자리를 쓰는 중이에요"
           }
         }
       }
@@ -526,6 +654,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "막는 구간"
+          }
+        }
+      }
+    },
+    "멈출 수 없어!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't stop now!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "멈출 수 없어!"
           }
         }
       }
@@ -658,6 +802,54 @@
         }
       }
     },
+    "보통": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보통"
+          }
+        }
+      }
+    },
+    "불타오른다🔥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm on fire 🔥"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "불타오른다🔥"
+          }
+        }
+      }
+    },
+    "빠름 초당 %lld타 · 불꽃 초당 %lld타 (최근 %lld초 평균)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast at %1$lld keys/s · fire at %2$lld keys/s (average of the last %3$lld s)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빠름 초당 %1$lld타 · 불꽃 초당 %2$lld타 (최근 %3$lld초 평균)"
+          }
+        }
+      }
+    },
     "새 버전 %@ 있음 (맨 위에서 받기)": {
       "localizations": {
         "en": {
@@ -702,6 +894,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정"
+          }
+        }
+      }
+    },
+    "손가락 괜찮아요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How are your fingers?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "손가락 괜찮아요?"
+          }
+        }
+      }
+    },
+    "손가락에 불났어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your fingers are on fire"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "손가락에 불났어요"
           }
         }
       }
@@ -882,6 +1106,22 @@
         }
       }
     },
+    "오늘도 화이팅!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You got this!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘도 화이팅!"
+          }
+        }
+      }
+    },
     "오른쪽": {
       "localizations": {
         "en": {
@@ -978,6 +1218,22 @@
         }
       }
     },
+    "음냐… 5분만…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mmh… 5 more minutes…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음냐… 5분만…"
+          }
+        }
+      }
+    },
     "응답 형식 오류": {
       "localizations": {
         "en": {
@@ -990,6 +1246,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "응답 형식 오류"
+          }
+        }
+      }
+    },
+    "자리": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자리"
+          }
+        }
+      }
+    },
+    "작게": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작게"
+          }
+        }
+      }
+    },
+    "잠깐 쉬어도 돼요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a little break"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠깐 쉬어도 돼요"
+          }
+        }
+      }
+    },
+    "좋은 리듬이에요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nice rhythm"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 리듬이에요"
           }
         }
       }
@@ -1058,6 +1378,70 @@
         }
       }
     },
+    "크게": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크게"
+          }
+        }
+      }
+    },
+    "크기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크기"
+          }
+        }
+      }
+    },
+    "타닥타닥!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap tap tap!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타닥타닥!"
+          }
+        }
+      }
+    },
+    "타이핑 빠르기: 초당 %@타 · 최고 %@타 (%lld타/분)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing speed: %1$@ keys/s · best %2$@ keys/s (%3$lld per minute)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타이핑 빠르기: 초당 %1$@타 · 최고 %2$@타 (%3$lld타/분)"
+          }
+        }
+      }
+    },
     "탭 재활성화 %lld · 탭 재생성 %lld": {
       "localizations": {
         "en": {
@@ -1070,6 +1454,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "탭 재활성화 %1$lld · 탭 재생성 %2$lld"
+          }
+        }
+      }
+    },
+    "투명도": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacity"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "투명도"
           }
         }
       }

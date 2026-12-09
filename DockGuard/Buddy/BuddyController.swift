@@ -11,6 +11,10 @@ final class BuddyController {
 
     private var panel: NSPanel?
     private var view: BuddyLayerView?
+    /// 크기 배율 (설정 ▸ Dock 친구 ▸ 크기)
+    private(set) var sizeScale: CGFloat = 1
+    private var opacity: CGFloat = 1
+    var size: CGSize { CGSize(width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale) }
     var isShown: Bool { panel != nil }
 
     /// 기분: 켜져 있을 때만 0.1초마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
@@ -19,6 +23,11 @@ final class BuddyController {
     private var activity = ActivityMonitor()
     private var timer: Timer?
     var mood: BuddyMood { brain.mood }
+    /// 진단 정보용: 지금 타이핑 빠르기와, 켠 뒤 가장 빨랐던 빠르기 (초당 키 입력)
+    var typingRate: Double { brain.typingRate }
+    private(set) var peakTypingRate: Double = 0
+    /// 말풍선 한마디 차례 (같은 말이 연달아 나오지 않게)
+    private var lineIndex = Int.random(in: 0..<100)
 
     /// 드래그하는 동안에는 자리 다시 잡기·기분 그림 바꾸기를 하지 않는다.
     private var isDragging = false
@@ -31,12 +40,13 @@ final class BuddyController {
 
     func show() {
         guard panel == nil else { return }
-        let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: Self.baseSize))
-        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: Self.baseSize))
+        let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: size))
+        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size))
         view.onClick = { [weak self] in self?.poke() }
         view.onDragBegan = { [weak self] in self?.dragBegan() }
         view.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
         panel.contentView = view
+        panel.alphaValue = opacity
         self.panel = panel
         self.view = view
         brain = BuddyBrain(now: Date())
@@ -47,6 +57,19 @@ final class BuddyController {
             MainActor.assumeIsolated { self?.tick() }
         }
         Log.app.notice("Dock 친구 보임")
+    }
+
+    /// 크기·투명도를 바꾼다. 크기가 바뀌면 그림을 새 크기로 다시 그리려고 창을 새로 만든다.
+    func setAppearance(scale: CGFloat, opacity: CGFloat) {
+        self.opacity = opacity
+        panel?.alphaValue = opacity
+        guard scale != sizeScale else { return }
+        sizeScale = scale
+        lastFrame = nil
+        if panel != nil {
+            hide()
+            show()
+        }
     }
 
     func hide() {
@@ -65,7 +88,7 @@ final class BuddyController {
     func reposition(displays: [DisplayInfo], dockIndex: Int?, targetIndex: Int?, orientation: DockOrientation, corner: BuddyCorner, customOrigin: CGPoint? = nil) {
         guard let panel, !isDragging else { return }
         if let customOrigin,
-           let frame = BuddyPlacement.fitted(CGRect(origin: customOrigin, size: Self.baseSize), into: NSScreen.screens.map(\.frame)) {
+           let frame = BuddyPlacement.fitted(CGRect(origin: customOrigin, size: size), into: NSScreen.screens.map(\.frame)) {
             lastDockBar = nil
             guard frame != lastFrame else { return }
             lastFrame = frame
@@ -81,7 +104,7 @@ final class BuddyController {
         let dockBar = DockLocator.dockBarFrame().map { BuddyPlacement.cocoaRect(fromCG: $0, primaryHeight: primary.frame.height) }
         let frame = BuddyPlacement.frame(
             screen: screen.frame, visible: screen.visibleFrame, dockBar: dockBar,
-            orientation: orientation, corner: corner, size: Self.baseSize
+            orientation: orientation, corner: corner, size: size
         )
         lastDockBar = dockBar
         guard frame != lastFrame else { return }
@@ -93,6 +116,7 @@ final class BuddyController {
     private func tick() {
         let (keys, clicks) = activity.read()
         let changed = brain.update(keys: keys, clicks: clicks, now: Date())
+        peakTypingRate = max(peakTypingRate, brain.typingRate)
         guard !isDragging else { return }   // 들려 있는 동안은 놀란 얼굴 그대로
         if changed {
             view?.apply(mood: brain.mood, heat: brain.heat)
@@ -108,7 +132,7 @@ final class BuddyController {
 
     private func dragEnded(at origin: CGPoint) {
         isDragging = false
-        if let panel, let fitted = BuddyPlacement.fitted(CGRect(origin: origin, size: Self.baseSize), into: NSScreen.screens.map(\.frame)) {
+        if let panel, let fitted = BuddyPlacement.fitted(CGRect(origin: origin, size: size), into: NSScreen.screens.map(\.frame)) {
             panel.setFrame(fitted, display: true)
             lastFrame = fitted
             onMoved?(fitted.origin)
@@ -117,8 +141,11 @@ final class BuddyController {
         view?.apply(mood: brain.mood, heat: brain.heat)
     }
 
-    /// 친구를 클릭함
+    /// 친구를 클릭함 → 놀라면서 클릭 직전 기분에 맞는 한마디
     private func poke() {
+        let (before, heat) = (brain.mood, brain.heat)
+        lineIndex += 1
+        view?.say(BuddyLines.line(mood: before, heat: heat, index: lineIndex))
         if brain.poke(now: Date()) { view?.apply(mood: brain.mood, heat: brain.heat) }
     }
 
@@ -157,6 +184,8 @@ private final class BuddyLayerView: NSView {
     private var sparks: [CATextLayer] = []
     private var nextSpark = 0
     private var nextLeft = true
+    private let bubble = CALayer()
+    private let bubbleText = CATextLayer()
 
     private var mood: BuddyMood = .idle
     private var heat: BuddyHeat = .normal
@@ -184,6 +213,18 @@ private final class BuddyLayerView: NSView {
         // 머리는 아래쪽 기준으로 숨쉬기
         head.anchorPoint = CGPoint(x: 0.5, y: 0)
         head.position = CGPoint(x: bounds.midX, y: 0)
+        // 말풍선: 머리 위 (평소엔 보이지 않음)
+        bubble.backgroundColor = NSColor.white.withAlphaComponent(0.96).cgColor
+        bubble.borderColor = NSColor(white: 0, alpha: 0.12).cgColor
+        bubble.borderWidth = 1
+        bubble.cornerRadius = 7 * u
+        bubble.opacity = 0
+        bubble.shadowOpacity = 0.15
+        bubble.shadowRadius = 2
+        bubble.shadowOffset = CGSize(width: 0, height: -1)
+        bubbleText.alignmentMode = .center
+        bubbleText.foregroundColor = NSColor(red: 0.22, green: 0.15, blue: 0.12, alpha: 1).cgColor
+        bubble.addSublayer(bubbleText)
         for _ in 0..<8 {
             let t = CATextLayer()
             t.alignmentMode = .center
@@ -192,6 +233,7 @@ private final class BuddyLayerView: NSView {
             layer?.addSublayer(t)
             sparks.append(t)
         }
+        layer?.addSublayer(bubble)   // 맨 위
         loadImages()
     }
 
@@ -257,6 +299,7 @@ private final class BuddyLayerView: NSView {
         }
         for l in [flames, head, keyboard, hotKeys] + keyLight + paws + speedLines { l.contentsScale = scale }
         for t in sparks { t.contentsScale = scale }
+        bubbleText.contentsScale = scale
         CATransaction.commit()
     }
 
@@ -359,6 +402,33 @@ private final class BuddyLayerView: NSView {
         group.duration = heat == .blazing ? 0.5 : 0.7
         group.timingFunction = CAMediaTimingFunction(name: .easeOut)
         spark.add(group, forKey: "spark")
+    }
+
+    /// 머리 위에 말풍선을 잠깐 띄운다 (약 2초).
+    func say(_ text: String) {
+        let font = NSFont.systemFont(ofSize: 9.5 * u, weight: .semibold)
+        let textSize = (text as NSString).size(withAttributes: [.font: font])
+        let width = min(bounds.width - 2 * u, ceil(textSize.width) + 12 * u)
+        let height = ceil(textSize.height) + 6 * u
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        bubble.frame = CGRect(x: bounds.midX - width / 2, y: bounds.height - height - 1 * u, width: width, height: height)
+        bubbleText.frame = CGRect(x: 4 * u, y: (height - ceil(textSize.height)) / 2 - 0.5 * u, width: width - 8 * u, height: ceil(textSize.height) + 1)
+        bubbleText.font = font
+        bubbleText.fontSize = 9.5 * u
+        bubbleText.string = text
+        bubbleText.truncationMode = .end
+        CATransaction.commit()
+
+        let show = CAKeyframeAnimation(keyPath: "opacity")
+        show.values = [0, 1, 1, 0]
+        show.keyTimes = [0, 0.06, 0.85, 1]
+        show.duration = 2.2
+        bubble.add(show, forKey: "say")
+        let pop = CAKeyframeAnimation(keyPath: "transform.scale")
+        pop.values = [0.7, 1.05, 1]
+        pop.keyTimes = [0, 0.05, 0.1]
+        pop.duration = 2.2
+        bubble.add(pop, forKey: "pop")
     }
 
     private func breathing(duration: CFTimeInterval, amount: Double) -> CAAnimation {

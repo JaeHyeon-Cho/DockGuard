@@ -29,12 +29,13 @@ nonisolated enum BuddyHeat: Int, Sendable, Comparable {
 nonisolated struct BuddyBrain: Sendable {
     /// 마지막 키 입력 뒤 이 시간이 지나면 신남 → 평소 (타이핑을 멈추면 바로 멈추게)
     static let typingHold: TimeInterval = 0.4
-    /// 타이핑 세기를 잴 때 보는 최근 시간
-    static let heatWindow: TimeInterval = 2
-    /// 빠름이 되는 빠르기 (초당 키 입력, `heatWindow` 평균)
-    static let fastRate: Double = 4
-    /// 폭발이 되는 빠르기
-    static let blazingRate: Double = 7
+    /// 타이핑 세기를 잴 때 보는 최근 시간. 길수록 잠깐 몰아치는 걸로는 세기가 오르지 않는다.
+    static let heatWindow: TimeInterval = 3
+    /// 빠름이 되는 빠르기 (초당 키 입력, `heatWindow` 평균) — 300타/분.
+    /// macOS는 한글을 자모마다 키 입력으로 세므로 영문보다 숫자가 빨리 오른다.
+    static let fastRate: Double = 5
+    /// 폭발(불꽃)이 되는 빠르기 — 540타/분 (2026-12-10 사용자 요청으로 7 → 10 → 9)
+    static let blazingRate: Double = 9
     /// 이 시간 동안 아무 입력이 없으면 졸림
     static let sleepAfter: TimeInterval = 5 * 60
     /// 놀람이 이어지는 시간
