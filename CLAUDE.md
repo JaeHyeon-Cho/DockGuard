@@ -2,6 +2,7 @@
 
 멀티 모니터에서 Dock이 다른 모니터로 넘어가지 않게 고정하는 macOS 메뉴 막대 앱 (Swift 6.2 / SwiftUI, Xcode 26+, macOS 15+).
 설계와 진행 기록은 `PLAN.md`, 사용자 문서는 `README.md`(영어)·`README.ko.md`(한국어).
+개발은 `develop` 브랜치에서 하고, 배포할 때 `develop` → `main` PR로 합친다 (자세한 건 아래 규칙 문서).
 
 ## 버전 · 배포
 
