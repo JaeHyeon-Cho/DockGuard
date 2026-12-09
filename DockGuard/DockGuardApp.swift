@@ -45,6 +45,8 @@ struct MenuContent: View {
                 .disabled(state.isMovingDock)
         }
 
+        Toggle("Dock 친구 보이기", isOn: $state.buddyEnabled)
+
         Divider()
         settingsMenu
         Button("업데이트 확인…") { state.checkForUpdates() }
@@ -153,6 +155,9 @@ struct MenuContent: View {
             }
             Divider()
             Text("Dock 위치: \(state.dockLocation ?? String(localized: "알 수 없음"))")
+            if state.buddyEnabled {
+                Text(verbatim: "Dock 친구: \(Self.describe(state.buddyDiagnostics.frame)) · Dock 막대: \(Self.describe(state.buddyDiagnostics.dockBar))")
+            }
             if let result = state.lastMoveResult {
                 Text("마지막 옮기기: \(result)")
             }
@@ -181,6 +186,11 @@ struct MenuContent: View {
             else { String(localized: "시작 중…") }
         case .failed: String(localized: "시작 실패")
         }
+    }
+
+    private static func describe(_ r: CGRect?) -> String {
+        guard let r else { return "-" }
+        return describe(r)
     }
 
     private static func describe(_ r: CGRect) -> String {

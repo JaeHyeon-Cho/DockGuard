@@ -130,6 +130,38 @@
         }
       }
     },
+    "Dock 친구": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock Buddy"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock 친구"
+          }
+        }
+      }
+    },
+    "Dock 친구 보이기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Dock Buddy"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock 친구 보이기"
+          }
+        }
+      }
+    },
     "DockGuard 종료": {
       "localizations": {
         "en": {

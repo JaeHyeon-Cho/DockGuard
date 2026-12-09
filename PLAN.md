@@ -415,6 +415,11 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 3. **Dock 고정과의 충돌** — 친구 창이 Dock이 있는 모니터 아래쪽에 있으므로 막는 구간(다른 모니터 아래 끝)과 겹치지 않음. 친구 창 위에서 마우스를 움직여도 Dock 고정·Dock 옮기기가 그대로인지 확인.
 4. **CPU** — SwiftUI 애니메이션(초당 프레임을 낮게)으로 목표(1% 이하)를 지키는지.
 
+- **결과 (2026-12-10, `develop`)**
+  - 실험 1 ✅ — DockGuard 안(손쉬운 사용 권한 있음)에서 Dock 앱의 `AXList` 위치·크기를 읽음: Cocoa 좌표 (557, 10, 614×49). → "Dock 막대 바로 옆 바닥"에 앉힘 (친구 x 1179 = 막대 오른쪽 끝 + 8). 권한이 없거나 못 읽으면 구석 + Dock 높이로.
+  - 실험 4 ✅ — SwiftUI `repeatForever` 애니메이션은 **앱 CPU 13%** (매 프레임 다시 그림) → 그림을 `ImageRenderer`로 한 번만 이미지로 만들고 숨쉬기는 `CABasicAnimation`(Core Animation)으로 바꾸니 **0.1%**. WindowServer는 켬 47.8% / 끔 44.8% / 다시 켬 43.8%로 차이가 잡음 수준. → **움직임은 모두 Core Animation 레이어로** 한다 (설계 원칙).
+  - 실험 2 ✅ — Dock 오른쪽 옆에 잘 보임 (수동 확인). 전체 화면·Mission Control에서의 모습과 Dock 고정과의 충돌(실험 3)은 6·7단계에서 다시 확인.
+
 ### 11.5 설계
 
 새 폴더 `DockGuard/Buddy/`:
@@ -436,7 +441,9 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 ### 11.6 작업 순서 (`develop` 브랜치)
 
 1. 실험 1~2 (앱 안에서 임시 진단 메뉴로) → 결과 기록, 자리 잡기 방식 확정
+   - ✅ 2026-12-10: `DockLocator.dockBarFrame()`(AX), 진단 정보에 친구 자리·Dock 막대 표시
 2. `BuddyPlacement` + 테스트 → `BuddyWindow` → 고정된 그림 하나를 Dock 옆에 띄우기
+   - ✅ 2026-12-10: `BuddyPlacement`(순수 함수, 테스트 10개), `BuddyController`(투명 `NSPanel`, Dock 레벨+1, 모든 Space, 포커스 안 가져감), `BuddyArtwork`(도형 캐릭터), 숨쉬기(Core Animation). 메뉴 "Dock 친구 보이기"(기본 꺼짐, 끄면 창 없음). 테스트 52개.
 3. `BuddyBrain` + 테스트 → `ActivityMonitor` → 상태별 그림·애니메이션 (`BuddyArtwork`)
 4. 클릭 말풍선, 드래그·위치 기억·초기화
 5. 메뉴·설정, 기본 꺼짐, 끄면 창·타이머 없음 확인

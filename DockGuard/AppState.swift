@@ -60,6 +60,19 @@ final class AppState {
         return at != target
     }
 
+    /// Dock 친구 보이기 (기본 꺼짐, PLAN.md 11장)
+    var buddyEnabled: Bool {
+        didSet {
+            guard loaded, buddyEnabled != oldValue else { return }
+            defaults.set(buddyEnabled, forKey: Keys.buddyEnabled)
+            updateBuddy()
+        }
+    }
+    /// 친구 창. 켰을 때만 만든다.
+    private var buddy: BuddyController?
+    /// 진단 정보용: 친구 자리와 Dock 막대 위치
+    var buddyDiagnostics: (frame: CGRect?, dockBar: CGRect?) { (buddy?.lastFrame, buddy?.lastDockBar) }
+
     /// 단축키(⌃⌥⌘D)로 "Dock 고정" 켜기/끄기
     var hotKeyEnabled: Bool {
         didSet {
@@ -193,6 +206,7 @@ final class AppState {
         static let autoCheckUpdates = "autoCheckUpdates"
         static let lastUpdateCheck = "lastUpdateCheck"
         static let appLanguage = "appLanguage"
+        static let buddyEnabled = "buddyEnabled"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -209,11 +223,12 @@ final class AppState {
     /// - Parameter defaults: 설정 저장소. 테스트에서는 임시 저장소를 넣는다.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false, Keys.buddyEnabled: false])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
+        buddyEnabled = defaults.bool(forKey: Keys.buddyEnabled)
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -232,6 +247,7 @@ final class AppState {
         Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public) · 여백 \(self.edgeMargin, privacy: .public)pt · Dock 위치 \(self.dockOrientation.rawValue, privacy: .public)")
         updateLayout()
         updateHotKey()
+        updateBuddy()
         startUpdateSchedule()
         permissions.requestIfFirstLaunch()
         tick()
@@ -298,6 +314,7 @@ final class AppState {
 
         let described = newEdges.map { "y \(Int($0.edgeY)) x \(Int($0.minX))~\(Int($0.maxX))" }
         refreshDockLocation()
+        repositionBuddy()
         scheduleAutoMove(reason: "배치·대상 확인")
         Log.app.notice("""
             모니터 \(self.displays.count, privacy: .public)대 · 대상: \(targetName, privacy: .public) \
@@ -339,6 +356,30 @@ final class AppState {
         updateTimer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkForUpdatesIfDue() }
         }
+    }
+
+    // MARK: Dock 친구
+
+    private func updateBuddy() {
+        guard !isTestHost else { return }
+        if buddyEnabled {
+            if buddy == nil { buddy = BuddyController() }
+            buddy?.show()
+            repositionBuddy()
+        } else {
+            buddy?.hide()
+            buddy = nil   // 꺼져 있을 때는 아무것도 남기지 않는다
+        }
+    }
+
+    private func repositionBuddy() {
+        buddy?.reposition(
+            displays: displays,
+            dockIndex: dockLocationIndex,
+            targetIndex: DisplayLayout.targetIndex(of: targetUUID, in: displays),
+            orientation: dockOrientation,
+            corner: .right
+        )
     }
 
     // MARK: 단축키
@@ -426,6 +467,7 @@ final class AppState {
         tickCount += 1
         if tickCount % 4 == 0 {  // 2초마다 (시스템 설정에서 바꿨을 수 있음)
             refreshDockLocation()
+            repositionBuddy()   // Dock이 커지거나 옮겨졌을 수 있음
             let orientation = DockSettings.orientation()
             if orientation != dockOrientation {
                 dockOrientation = orientation
