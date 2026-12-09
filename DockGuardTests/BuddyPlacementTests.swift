@@ -73,4 +73,29 @@ struct BuddyPlacementTests {
         let f = BuddyPlacement.frame(screen: upper, visible: upper, dockBar: nil, orientation: .bottom, corner: .right, size: size)
         #expect(f == CGRect(x: 902 + 2560 - 72 - m, y: 1117, width: 72, height: 72))
     }
+
+    // MARK: - 드래그해 놓은 자리
+
+    let upper = CGRect(x: 902, y: 1117, width: 2560, height: 1440)
+
+    @Test func 화면_안이면_그대로() {
+        let r = CGRect(x: 300, y: 400, width: 96, height: 96)
+        #expect(BuddyPlacement.fitted(r, into: [screen, upper]) == r)
+    }
+
+    @Test func 걸쳐_있으면_많이_겹친_화면_안으로() {
+        // 내장 화면 오른쪽 끝에 조금 걸침 → 내장 안으로
+        let r = CGRect(x: 1700, y: 300, width: 96, height: 96)
+        #expect(BuddyPlacement.fitted(r, into: [screen, upper]) == CGRect(x: 1728 - 96, y: 300, width: 96, height: 96))
+    }
+
+    @Test func 어디에도_없으면_가까운_화면으로() {
+        // 화면 사이 빈 곳(내장 왼쪽 아래 바깥)
+        let r = CGRect(x: -500, y: -300, width: 96, height: 96)
+        #expect(BuddyPlacement.fitted(r, into: [screen, upper]) == CGRect(x: 0, y: 0, width: 96, height: 96))
+    }
+
+    @Test func 화면이_없으면_nil() {
+        #expect(BuddyPlacement.fitted(CGRect(x: 0, y: 0, width: 96, height: 96), into: []) == nil)
+    }
 }

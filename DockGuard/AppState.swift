@@ -70,6 +70,10 @@ final class AppState {
     }
     /// 친구 창. 켰을 때만 만든다.
     private var buddy: BuddyController?
+    /// 드래그해 놓은 친구 자리: 모니터 조합 키 → [x, y] (Cocoa 좌표)
+    private var buddyPositions: [String: [Double]] = [:]
+    /// 지금 모니터 조합에서 친구를 옮긴 적이 있는지 (메뉴의 "위치 초기화" 표시용)
+    var hasCustomBuddyPosition: Bool { buddyPositions[configurationKey] != nil }
     /// 진단 정보용: 친구 자리와 Dock 막대 위치
     var buddyDiagnostics: (frame: CGRect?, dockBar: CGRect?) { (buddy?.lastFrame, buddy?.lastDockBar) }
 
@@ -207,6 +211,7 @@ final class AppState {
         static let lastUpdateCheck = "lastUpdateCheck"
         static let appLanguage = "appLanguage"
         static let buddyEnabled = "buddyEnabled"
+        static let buddyPositions = "buddyPositions"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -229,6 +234,7 @@ final class AppState {
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
         buddyEnabled = defaults.bool(forKey: Keys.buddyEnabled)
+        buddyPositions = defaults.dictionary(forKey: Keys.buddyPositions) as? [String: [Double]] ?? [:]
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -363,7 +369,11 @@ final class AppState {
     private func updateBuddy() {
         guard !isTestHost else { return }
         if buddyEnabled {
-            if buddy == nil { buddy = BuddyController() }
+            if buddy == nil {
+                let controller = BuddyController()
+                controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
+                buddy = controller
+            }
             buddy?.show()
             repositionBuddy()
         } else {
@@ -378,8 +388,22 @@ final class AppState {
             dockIndex: dockLocationIndex,
             targetIndex: DisplayLayout.targetIndex(of: targetUUID, in: displays),
             orientation: dockOrientation,
-            corner: .right
+            corner: .right,
+            customOrigin: buddyPositions[configurationKey].flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }
         )
+    }
+
+    private func saveBuddyPosition(_ origin: CGPoint) {
+        buddyPositions[configurationKey] = [Double(origin.x), Double(origin.y)]
+        defaults.set(buddyPositions, forKey: Keys.buddyPositions)
+    }
+
+    /// 메뉴 "Dock 친구 위치 초기화": 이 모니터 조합에서 옮긴 자리를 지우고 Dock 옆으로
+    func resetBuddyPosition() {
+        buddyPositions[configurationKey] = nil
+        defaults.set(buddyPositions, forKey: Keys.buddyPositions)
+        repositionBuddy()
+        Log.app.notice("Dock 친구 위치 초기화")
     }
 
     // MARK: 단축키

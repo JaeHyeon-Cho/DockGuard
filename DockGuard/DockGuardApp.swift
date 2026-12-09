@@ -46,6 +46,9 @@ struct MenuContent: View {
         }
 
         Toggle("Dock 친구 보이기", isOn: $state.buddyEnabled)
+        if state.buddyEnabled && state.hasCustomBuddyPosition {
+            Button("Dock 친구 위치 초기화") { state.resetBuddyPosition() }
+        }
 
         Divider()
         settingsMenu

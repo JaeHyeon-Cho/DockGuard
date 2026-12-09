@@ -162,6 +162,22 @@
         }
       }
     },
+    "Dock 친구 위치 초기화": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Dock Buddy Position"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock 친구 위치 초기화"
+          }
+        }
+      }
+    },
     "DockGuard 종료": {
       "localizations": {
         "en": {

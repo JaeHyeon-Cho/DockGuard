@@ -60,4 +60,26 @@ nonisolated enum BuddyPlacement {
         origin.y = min(max(origin.y, screen.minY), screen.maxY - size.height)
         return CGRect(origin: origin, size: size)
     }
+
+    /// 사용자가 드래그해 놓은 자리를 화면 안으로 맞춘다.
+    /// 가장 많이 겹치는 화면 안으로 들여놓고, 어느 화면과도 겹치지 않으면 가장 가까운 화면으로.
+    /// 화면이 하나도 없으면 nil.
+    static func fitted(_ rect: CGRect, into screens: [CGRect]) -> CGRect? {
+        guard !screens.isEmpty else { return nil }
+        func overlap(_ s: CGRect) -> CGFloat {
+            let i = rect.intersection(s)
+            return i.isNull ? 0 : i.width * i.height
+        }
+        func distance(_ s: CGRect) -> CGFloat {
+            let dx = max(s.minX - rect.maxX, rect.minX - s.maxX, 0)
+            let dy = max(s.minY - rect.maxY, rect.minY - s.maxY, 0)
+            return dx * dx + dy * dy
+        }
+        let best = screens.max { overlap($0) < overlap($1) }!
+        let screen = overlap(best) > 0 ? best : screens.min { distance($0) < distance($1) }!
+        var origin = rect.origin
+        origin.x = min(max(origin.x, screen.minX), screen.maxX - rect.width)
+        origin.y = min(max(origin.y, screen.minY), screen.maxY - rect.height)
+        return CGRect(origin: origin, size: rect.size)
+    }
 }
