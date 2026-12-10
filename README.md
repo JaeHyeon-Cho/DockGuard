@@ -15,7 +15,7 @@ macOS moves the Dock to another display when you hold the pointer against the bo
 - Recovers by itself after sleep and after permission changes
 - Launch at login
 - Toggle with the ⌃⌥⌘D shortcut (off by default, enable it in the menu)
-- New version notice — **Check for Updates…** in the menu, or an optional daily check (off by default). Opens the Releases page when a new version is out; never installs anything by itself
+- Updates — **Check for Updates…** in the menu, or an optional daily check (off by default). When a new version is out, install and relaunch in one click (Sparkle, from 0.7)
 - Moves the Dock to the chosen display — with a button, or automatically on launch, target change and display changes (waits until you stop using the mouse; can be turned off)
 - Stops watching the pointer entirely when the Dock is on the side or pinning is turned off
 - **Dock Buddy** (optional, off by default) — a little cat next to the Dock that types along with you (see below)
@@ -153,7 +153,7 @@ The menu follows the system language (English or Korean). You can also pick a la
 | Display for the Dock ▸ | Pick the display that keeps the Dock |
 | Move the Dock to the Chosen Display | Bring the Dock over right now |
 | Settings ▸ | Auto-move, ⌃⌥⌘D shortcut, launch at login, Dock Buddy (size, opacity, side, AI agent alerts), daily update check, language |
-| Check for Updates… | Ask GitHub whether a newer version exists |
+| Check for Updates… | Check GitHub for a newer version and offer to install it |
 | Diagnostics ▸ | Version, pointer guard state, blocked edges, display list, where the Dock is |
 | Quit DockGuard | |
 
@@ -163,8 +163,8 @@ The menu follows the system language (English or Korean). You can also pick a la
 - The Dock Buddy reacts to **how many** keys and clicks you press, never which keys. While the buddy is shown, a separate **listen-only** tap counts each key press so the paws land on time; it never reads the key code or character, cannot change or block input, and stops when the buddy is turned off. This uses the Input Monitoring permission (Accessibility, which the app already has, usually covers it; otherwise macOS asks once when you turn the buddy on). Without it the buddy falls back to macOS's running counters, which update only every 0.5 s. The letters it shows are made up.
 - AI agent alerts accept only the three fixed addresses above; anything else in the address is ignored and never shown.
 - The shortcut uses the system's global hotkey registration (`RegisterEventHotKey`), which only reports that the combination was pressed. Other keystrokes are never seen.
-- The network is used **only to check for updates** — when you click **Check for Updates…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.
-- Updates are never downloaded or installed by the app. It only opens this repository's Releases page in your browser.
+- The network is used **only for updates** — when you click **Check for Updates…** or turn on the daily check, the app fetches the version list (`appcast.xml`) attached to this repository's latest release on GitHub. No system information is sent. If you do neither, the app never touches the network.
+- A new version is downloaded from GitHub only when you click **Install** in the update window, and installed only if its signature matches the developer's key ([Sparkle](https://sparkle-project.org)).
 - The only stored data is the on/off setting and the IDs of the chosen displays (`UserDefaults`).
 - Release builds use the Hardened Runtime, so other processes can't inject code and borrow the Accessibility permission.
 
@@ -200,7 +200,7 @@ The menu follows the system language (English or Korean). You can also pick a la
 | `DockGuard/DockSettings.swift` | Reads the Dock position (bottom/left/right) |
 | `DockGuard/DockMover.swift` | Finds which display has the Dock, moves the Dock |
 | `DockGuard/HotKey.swift` | Global shortcut |
-| `DockGuard/UpdateChecker.swift` | New version check (GitHub Releases) |
+| `DockGuard/AppUpdater.swift` | Updates (Sparkle; version list is `appcast.xml` on the latest release) |
 | `DockGuard/Buddy/` | Dock Buddy: placement, window, mood and typing speed, input counts, drawing, full-screen detection |
 | `Config/` | Code signing settings (`Signing.xcconfig`, `Local.xcconfig.example`), app icon drawing script (`icon/`) |
 | `.github/workflows/test.yml` | CI: unit tests and a Release build on every push and pull request |

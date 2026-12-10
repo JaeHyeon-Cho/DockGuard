@@ -576,6 +576,24 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **배포 준비** (2026-12-10) — 버전 0.6(빌드 7)로 올림 (새 기능 → 부 버전, `develop` → `main` PR 안에서). 사용자가 배포를 요청: Claude Code 한 번에 연결, 카피바라, 키 누른 순간에 앞발 맞추기, 고양이 귀 고침.
 
+✅ **배포** (2026-12-10) — PR #5 CI 두 개 통과 → merge commit으로 `main`에 합침(`a555834`, `develop`은 남김) → `main`에서 처음부터 테스트 102개·Release 빌드(개인 팀 서명, Hardened Runtime, get-task-allow 없음, Universal, 0.6 빌드 7) → 이 Mac에 덮어써서 설치, 손쉬운 사용 권한 유지·키 입력 탭 시작 → `v0.6` Release (zip 727 KB, SHA-256 `cb993549…d02e`, 설치 안내·릴리스 설명 한영) → 내려받은 zip 체크섬 일치, 태그 = `main`, API latest = v0.6.
+
+## 16. 자동 업데이트: Sparkle (0.7, 2026-12-10, `develop`)
+
+사용자 의견: "0.4 이용자가 업데이트 확인하면 바로 업데이트돼야 하는 거 아니야? 다운받아야 해?" → 지금까지는 새 버전 알림 + Releases 페이지 열기까지만. 사용자가 Sparkle로 만들기로 정함.
+
+- Sparkle 2.10.1 (SPM, `upToNextMajorVersion`). `AppUpdater.swift`가 `SPUStandardUpdaterController`를 감쌈. 테스트 호스트에서는 만들지 않음.
+- 메뉴 **업데이트 확인…** → Sparkle 창(확인 → 새 버전 안내 → 설치하고 다시 열기). 메뉴 막대 앱이라 창이 다른 앱 뒤에 뜨지 않게 앞으로 가져옴(`NSApp.activate`, 자동 확인으로 찾았을 때도 `standardUserDriverWillHandleShowingUpdate`에서).
+- 설정 "하루 한 번 자동으로 업데이트 확인"(기본 꺼짐)은 그대로 두고 `automaticallyChecksForUpdates`로 이어 줌. `SUEnableAutomaticChecks` = NO라 Sparkle이 따로 묻지 않음. 시스템 정보 안 보냄.
+- 버전 목록: `SUFeedURL` = `releases/latest/download/appcast.xml` (최신 릴리스에 첨부). 업데이트 파일: 릴리스에 `DockGuard-X.Y-update.zip`(앱만) 첨부. `scripts/make-appcast.sh`가 zip·서명·appcast를 만듦.
+- 서명 키: `generate_keys`로 만들어 **이 Mac의 로그인 키체인에만** 둠. 공개 키는 `Config/DockGuard-Info.plist`의 `SUPublicEDKey`. 백업 방법은 docs/VERSIONING.md 4장.
+- 예전 `UpdateChecker`(GitHub API로 확인만)와 테스트(8개) 지움 → 테스트 94개. 안 쓰는 번역 10개 지움.
+- 0.4~0.6 사용자는 0.7을 **한 번은 직접** 받아야 함 (그 앱들에는 Sparkle이 없음). 0.7부터는 버튼으로 업데이트.
+- ✅ 로컬 시험 (2026-12-10, 사용자가 버튼 누름): Sparkle 든 0.6(빌드 7)을 설치하고, 버전 목록 주소를 잠시 이 Mac의 시험 서버로 돌림(`defaults write … SUFeedURL`, 시험 뒤 지움). 서명한 0.7(빌드 8) 시험 빌드를 올림 → **업데이트 확인 → 설치 → 5초 만에 0.7로 다시 열림**. 서명 유효, 손쉬운 사용 권한 "허용됨" 유지, 키 입력 탭 다시 켜짐, 업데이트된 앱에 격리(quarantine) 표시 없음 → 공증 없이도 업데이트 뒤 Gatekeeper 경고 없음.
+- 아직 확인 못 한 것: 친구가 직접 내려받아 "그래도 열기"로 연 앱(격리 표시 있음)에서의 첫 업데이트. Sparkle이 업데이트를 받으면 격리 표시를 지우지만, 앱 안의 Sparkle 도우미(Autoupdate·Updater.app)는 Sparkle이 ad-hoc으로 서명한 그대로라 다른 Mac에서 한 번 확인해 보면 좋음.
+
+**배포 준비** (2026-12-10) — 버전 0.7(빌드 8)로 올림 (새 기능 → 부 버전, `develop` → `main` PR 안에서). 사용자가 배포를 요청. Sparkle이 들어간 첫 버전이라 0.4~0.6 사용자는 이번 한 번만 직접 받음.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
