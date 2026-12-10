@@ -57,6 +57,7 @@ nonisolated enum BuddyCharacters {
     static let all: [any BuddyCharacter] = [
         CatBuddy(),
         CapybaraBuddy(),
+        GuineaPigBuddy(),
     ]
 
     static var defaultCharacter: any BuddyCharacter { all[0] }
