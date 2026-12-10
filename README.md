@@ -98,6 +98,44 @@ An optional little cat that sits next to the Dock on a tiny keyboard and types a
 - It pauses while the screen is locked or asleep and hides while another app is in full screen.
 - Diagnostics shows your current and best typing speed.
 
+### Key popping
+
+Click the keys of the cat's mini keyboard to light them up one by one, like popping bubble wrap — the cat taps along with the paw on that side. Light all 10 to get a little celebration. Lit keys go dark again after 30 seconds without a click.
+
+### AI agent alerts
+
+While you wait for an AI coding agent, the buddy can tell you when it's done, so you don't have to keep checking.
+
+| Signal | What the buddy does |
+|---|---|
+| `dockguard://buddy/working` | Shows a thinking bubble (· · ·) while the agent works |
+| `dockguard://buddy/done` | Hops and says **All done!** — the bubble stays until you type or click again |
+| `dockguard://buddy/attention` | Hops and says **Needs your OK!** (e.g. a permission prompt) |
+
+Any program can send these with `open -g "dockguard://buddy/done"` (`-g` keeps your current app in front). For **Claude Code**, choose **Settings → Dock Buddy → AI Agent Alerts → Copy Claude Code Hook Settings** and merge the copied `hooks` into `~/.claude/settings.json` (keep any hooks you already have):
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "open -g \"dockguard://buddy/working\" >/dev/null 2>&1 || true", "async": true } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "open -g \"dockguard://buddy/done\" >/dev/null 2>&1 || true", "async": true } ] }
+    ],
+    "Notification": [
+      { "matcher": "permission_prompt", "hooks": [ { "type": "command", "command": "open -g \"dockguard://buddy/attention\" >/dev/null 2>&1 || true", "async": true } ] }
+    ]
+  }
+}
+```
+
+- `|| true` and the redirects keep Claude Code unaffected if DockGuard isn't installed, and `async` means Claude never waits for it.
+- The permission alert arrives a few seconds after the prompt appears (that's when Claude Code sends it).
+- With several agents at once, the latest signal wins. If no "done" comes, the thinking bubble goes away after 30 minutes.
+- Signals are ignored while the Dock Buddy is off. Signals that arrive while the screen is locked are shown when you come back. If DockGuard isn't running, the signal starts it.
+- Use the **Preview** items in the same menu to see each one.
+
 ## Menu
 
 The menu follows the system language (English or Korean). You can also pick a language in **Settings → Language** (applied after a restart).
@@ -108,7 +146,7 @@ The menu follows the system language (English or Korean). You can also pick a la
 | Show Dock Buddy | Turn the Dock Buddy on/off |
 | Display for the Dock ▸ | Pick the display that keeps the Dock |
 | Move the Dock to the Chosen Display | Bring the Dock over right now |
-| Settings ▸ | Auto-move, ⌃⌥⌘D shortcut, launch at login, Dock Buddy (size, opacity, side), daily update check, language |
+| Settings ▸ | Auto-move, ⌃⌥⌘D shortcut, launch at login, Dock Buddy (size, opacity, side, AI agent alerts), daily update check, language |
 | Check for Updates… | Ask GitHub whether a newer version exists |
 | Diagnostics ▸ | Version, pointer guard state, blocked edges, display list, where the Dock is |
 | Quit DockGuard | |
@@ -117,6 +155,7 @@ The menu follows the system language (English or Korean). You can also pick a la
 
 - The event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
 - The Dock Buddy reacts to **how many** keys and clicks you press — macOS's own running counters — never which keys. It needs no extra permission, and the letters it shows are made up.
+- AI agent alerts accept only the three fixed addresses above; anything else in the address is ignored and never shown.
 - The shortcut uses the system's global hotkey registration (`RegisterEventHotKey`), which only reports that the combination was pressed. Other keystrokes are never seen.
 - The network is used **only to check for updates** — when you click **Check for Updates…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.
 - Updates are never downloaded or installed by the app. It only opens this repository's Releases page in your browser.

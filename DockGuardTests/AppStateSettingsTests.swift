@@ -79,4 +79,17 @@ struct AppStateSettingsTests {
         // (지우면 defaults.object는 시스템 전체 언어를 대신 돌려주므로, 앱 자체 설정에 남았는지를 본다)
         #expect(defaults.persistentDomain(forName: suiteName)?["AppleLanguages"] == nil)
     }
+
+    @Test func 펫_종류_저장과_없는_펫() {
+        defer { cleanUp() }
+        #expect(AppState(defaults: defaults).buddyCharacterID == BuddyCharacters.defaultCharacter.id)
+
+        let state = AppState(defaults: defaults)
+        state.buddyCharacterID = BuddyCharacters.all.last!.id
+        #expect(AppState(defaults: defaults).buddyCharacterID == BuddyCharacters.all.last!.id)
+
+        // 지운 펫이나 더 새 버전에서 고른 펫이 저장돼 있으면 기본 펫으로
+        defaults.set("dragon-from-the-future", forKey: "buddyCharacter")
+        #expect(AppState(defaults: defaults).buddyCharacterID == BuddyCharacters.defaultCharacter.id)
+    }
 }

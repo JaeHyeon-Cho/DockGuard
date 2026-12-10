@@ -25,6 +25,18 @@ pkill -x DockGuard; ditto build/DerivedData/Build/Products/Release/DockGuard.app
 - 영어 메뉴로 실행: 앱을 먼저 종료한 뒤 `open -a DockGuard --args -AppleLanguages '(en)'` (실행 중이면 인자가 무시됨)
 - 지역화 키 확인: `xcodebuild -exportLocalizations -project DockGuard.xcodeproj -localizationPath <폴더> -exportLanguage en`
 
+## Dock 친구 펫 추가
+
+펫마다 다른 것(머리·앞발 그림, 말투, 체형 치수)만 `BuddyCharacter`로 만들고, 키보드·불꽃·기분 판단·자리 잡기·드래그는 모든 펫이 함께 쓴다 (`DockGuard/Buddy/BuddyCharacter.swift`).
+
+1. `DockGuard/Buddy/Characters/`에 `BuddyCharacter`를 따르는 타입을 만든다. `CatBuddy`가 본보기.
+   - `id`는 저장에 쓰이므로 소문자·공백 없이, 한 번 배포하면 바꾸지 않는다.
+   - 머리는 표정 6가지(`BuddyFace`) 모두, 앞발은 **키보드에 닿은 위치**로 그린다. 그림은 96pt 기준 단위 `canvas.u`로.
+   - 말풍선은 모든 기분·세기에 한 개 이상.
+2. `BuddyCharacters.all`에 한 줄 추가한다. 둘 이상이 되면 설정 ▸ Dock 친구 ▸ 종류 메뉴가 저절로 보인다.
+3. 이름·말풍선 문구를 `Localizable.xcstrings`에 한·영으로 넣는다.
+4. `BuddyCharacterTests`가 모든 펫의 ID·이름·말·표정·앞발·치수를 검사한다. 그림은 Core Animation으로 움직이므로 SwiftUI 반복 애니메이션을 쓰지 않는다.
+
 ## 규칙
 
 - **서명**: 팀 ID는 `Config/Local.xcconfig`(git에 올리지 않음)에만 둔다. 프로젝트 파일이나 커밋에 팀 ID·인증서 이름·개인 정보를 넣지 않는다. 커밋 전에 스테이징된 파일을 검색해 확인한다.

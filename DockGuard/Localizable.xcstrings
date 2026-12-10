@@ -1,6 +1,5 @@
 {
   "sourceLanguage": "ko",
-  "version": "1.0",
   "strings": {
     "  없음": {
       "localizations": {
@@ -30,6 +29,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "(예: 노트북 덮개를 닫았을 때와 열었을 때)"
+          }
+        }
+      }
+    },
+    "AI 에이전트 알림": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Agent Alerts"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 에이전트 알림"
+          }
+        }
+      }
+    },
+    "Claude Code 훅 설정 복사": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Claude Code Hook Settings"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 훅 설정 복사"
           }
         }
       }
@@ -418,6 +449,22 @@
         }
       }
     },
+    "고양이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고양이"
+          }
+        }
+      }
+    },
     "권한 요청…": {
       "localizations": {
         "en": {
@@ -478,6 +525,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "냐옹?"
+          }
+        }
+      }
+    },
+    "다 눌렀다! 🎉": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All lit up! 🎉"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다 눌렀다! 🎉"
+          }
+        }
+      }
+    },
+    "다 됐어요!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All done!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다 됐어요!"
           }
         }
       }
@@ -770,6 +849,70 @@
         }
       }
     },
+    "미니 키보드의 키를 눌러 하나씩 켜 보세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the mini keyboard's keys to light them up"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미니 키보드의 키를 눌러 하나씩 켜 보세요"
+          }
+        }
+      }
+    },
+    "미리 보기: 다 됐어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: Done"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 보기: 다 됐어요"
+          }
+        }
+      }
+    },
+    "미리 보기: 작업 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: Working"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 보기: 작업 중"
+          }
+        }
+      }
+    },
+    "미리 보기: 확인 필요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: Needs You"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 보기: 확인 필요"
+          }
+        }
+      }
+    },
     "받은 이벤트 %lld · 막은 횟수 %lld": {
       "localizations": {
         "en": {
@@ -882,6 +1025,22 @@
         }
       }
     },
+    "설명 보기…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How It Works…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설명 보기…"
+          }
+        }
+      }
+    },
     "설정": {
       "localizations": {
         "en": {
@@ -894,6 +1053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정"
+          }
+        }
+      }
+    },
+    "설정을 복사했어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings copied!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정을 복사했어요"
           }
         }
       }
@@ -1086,6 +1261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "업데이트 확인…"
+          }
+        }
+      }
+    },
+    "에이전트가 일을 마치면 친구가 알려 줘요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your buddy tells you when an agent finishes"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 일을 마치면 친구가 알려 줘요"
           }
         }
       }
@@ -1294,6 +1485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "잠깐 쉬어도 돼요"
+          }
+        }
+      }
+    },
+    "종류": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Character"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종류"
           }
         }
       }
@@ -1522,6 +1729,22 @@
         }
       }
     },
+    "확인해 주세요!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs your OK!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인해 주세요!"
+          }
+        }
+      }
+    },
     "🎉 새 버전 %@ 있음 — 받기…": {
       "localizations": {
         "en": {
@@ -1538,5 +1761,6 @@
         }
       }
     }
-  }
+  },
+  "version": "1.0"
 }

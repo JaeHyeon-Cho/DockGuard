@@ -15,10 +15,16 @@ final class BuddyController {
     private(set) var sizeScale: CGFloat = 1
     private var opacity: CGFloat = 1
     var size: CGSize { CGSize(width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale) }
+    /// 지금 펫 (설정 ▸ Dock 친구 ▸ 종류)
+    private(set) var character: any BuddyCharacter = BuddyCharacters.defaultCharacter
     var isShown: Bool { panel != nil }
 
-    /// 기분: 켜져 있을 때만 0.1초마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
-    static let tickInterval: TimeInterval = 0.1
+    /// 기분: 켜져 있을 때만 `tickInterval`마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
+    /// 입력 횟수를 읽는 간격. 키 하나하나에 앞발이 맞춰 움직이게 짧게 (2026-12-10 0.1 → 1/30초, 사용자 요청)
+    static let tickInterval: TimeInterval = 1.0 / 30
+    /// 한 번에 여러 키가 들어오면 다음 확인들에 나눠 치는데, 이보다 많이 밀리면 버린다 (늦게 따라오지 않게)
+    static let maxPendingStrikes = 3
+    private var pendingStrikes = 0
     private var brain = BuddyBrain(now: Date())
     private var activity = ActivityMonitor()
     private var timer: Timer?
@@ -28,6 +34,13 @@ final class BuddyController {
     private(set) var peakTypingRate: Double = 0
     /// 말풍선 한마디 차례 (같은 말이 연달아 나오지 않게)
     private var lineIndex = Int.random(in: 0..<100)
+
+    /// ③ 키캡 뽁뽁이 · ⑦ 에이전트 알림 (PLAN.md 13)
+    private var keyPad = KeyPad()
+    private var agent = AgentWatch()
+    private var sticky = StickyBubble()
+    /// 쉬는 동안(화면 잠금 등) 받은 마지막 신호. 다시 움직일 때 보여 준다.
+    private var pendingSignal: BuddySignal?
 
     /// 드래그하는 동안에는 자리 다시 잡기·기분 그림 바꾸기를 하지 않는다.
     private var isDragging = false
@@ -47,8 +60,9 @@ final class BuddyController {
     func show() {
         guard panel == nil else { return }
         let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: size))
-        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size))
+        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size), character: character)
         view.onClick = { [weak self] in self?.poke() }
+        view.onKeyClick = { [weak self] row, col in self?.pressKey(row: row, col: col) }
         view.onDragBegan = { [weak self] in self?.dragBegan() }
         view.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
         panel.contentView = view
@@ -57,7 +71,10 @@ final class BuddyController {
         self.view = view
         brain = BuddyBrain(now: Date())
         activity = ActivityMonitor()
+        keyPad = KeyPad()
+        sticky = StickyBubble()
         view.apply(mood: brain.mood, heat: brain.heat)
+        view.setThinking(agent.isWorking)
         pauseReasons = []
         panel.orderFrontRegardless()
         startTimer()
@@ -76,6 +93,18 @@ final class BuddyController {
         if panel != nil {
             hide()
             show()
+        }
+    }
+
+    /// 펫을 바꾼다. 그림을 새 펫으로 다시 그리려고 창을 새로 만든다 (자리는 그대로).
+    func setCharacter(_ new: any BuddyCharacter) {
+        guard new.id != character.id else { return }
+        character = new
+        if panel != nil {
+            let frame = lastFrame
+            hide()
+            show()
+            if let frame { panel?.setFrame(frame, display: true) }
         }
     }
 
@@ -184,20 +213,33 @@ final class BuddyController {
             view?.resumeAnimations()
             view?.apply(mood: brain.mood, heat: brain.heat)
             startTimer()
+            if let signal = pendingSignal {
+                pendingSignal = nil
+                receive(signal)
+            }
         }
         Log.app.notice("Dock 친구 \(self.isPaused ? "쉼" : "다시 움직임", privacy: .public) (\(self.pauseReasons.map(\.rawValue).sorted().joined(separator: ","), privacy: .public))")
     }
 
     private func tick() {
         let (keys, clicks) = activity.read()
-        let changed = brain.update(keys: keys, clicks: clicks, now: Date())
+        let now = Date()
+        let changed = brain.update(keys: keys, clicks: clicks, now: now)
+        if sticky.shouldDismiss(input: keys > 0 || clicks > 0, now: now) { view?.hideBubble() }
+        if keyPad.expireIfIdle(now: now) { view?.clearKeys() }
+        if agent.expire(now: now) { view?.setThinking(false) }
         peakTypingRate = max(peakTypingRate, brain.typingRate)
         guard !isDragging else { return }   // 들려 있는 동안은 놀란 얼굴 그대로
         if changed {
             view?.apply(mood: brain.mood, heat: brain.heat)
         }
-        // 타이핑 중에는 0.1초마다 앞발로 한 번 내려침 (그사이 여러 키를 눌러도 한 번)
-        if keys > 0, brain.mood == .excited { view?.strike() }
+        // 키 하나에 앞발 한 번. 한 번의 확인(1/30초) 사이에 여러 키가 들어오면 다음 확인들에 나눠 친다.
+        guard brain.mood == .excited else { pendingStrikes = 0; return }
+        pendingStrikes = min(pendingStrikes + keys, Self.maxPendingStrikes)
+        if pendingStrikes > 0 {
+            pendingStrikes -= 1
+            view?.strike()
+        }
     }
 
     private func dragBegan() {
@@ -216,11 +258,46 @@ final class BuddyController {
         view?.apply(mood: brain.mood, heat: brain.heat)
     }
 
+    /// ③ 미니 키보드의 키를 클릭함 → 그쪽 앞발이 내려치고 키에 불이 켜짐. 다 켜면 축하.
+    private func pressKey(row: Int, col: Int) {
+        let result = keyPad.press(row: row, col: col, now: Date())
+        view?.pressKey(row: row, col: col, result: result)
+        if result == .completed {
+            sticky.dismiss()
+            view?.say(character.keyPadCompletedLine, duration: 2.6)
+            view?.hop(times: 2)
+        }
+    }
+
+    // MARK: ⑦ AI 에이전트 알림
+
+    /// `dockguard://buddy/…` 신호를 받는다. 쉬는 중이면 기억해 두었다가 다시 움직일 때 보여 준다.
+    func receive(_ signal: BuddySignal) {
+        guard panel != nil else { return }
+        if agent.receive(signal, now: Date()) { view?.setThinking(agent.isWorking) }
+        if isPaused {
+            if signal != .working { pendingSignal = signal }
+            return
+        }
+        if signal == .done { pendingSignal = nil }
+        guard let line = character.agentLine(signal) else { return }
+        sticky.show(now: Date())
+        view?.say(line, sticky: true)
+        view?.hop(times: signal == .done ? 3 : 2)
+    }
+
+    /// 메뉴에서 한 일을 친구가 말로 알려 줌 (예: 설정을 복사했어요)
+    func announce(_ text: String) {
+        guard panel != nil, !isPaused else { return }
+        view?.say(text, duration: 2.6)
+    }
+
     /// 친구를 클릭함 → 놀라면서 클릭 직전 기분에 맞는 한마디
     private func poke() {
+        sticky.dismiss()
         let (before, heat) = (brain.mood, brain.heat)
         lineIndex += 1
-        view?.say(BuddyLines.line(mood: before, heat: heat, index: lineIndex))
+        view?.say(BuddyLines.line(for: character, mood: before, heat: heat, index: lineIndex))
         if brain.poke(now: Date()) { view?.apply(mood: brain.mood, heat: brain.heat) }
     }
 
@@ -261,11 +338,20 @@ private final class BuddyLayerView: NSView {
     private var nextLeft = true
     private let bubble = CALayer()
     private let bubbleText = CATextLayer()
+    /// ③ 키캡: 키마다 불 켜지는 덮개 (평소엔 투명)
+    private var keyCaps: [CALayer] = []
+    /// ⑦ 에이전트가 일하는 동안 머리 옆에 뜨는 생각 중 점 세 개
+    private let thinking = CALayer()
+    private var thinkingDots: [CALayer] = []
 
     private var mood: BuddyMood = .idle
     private var heat: BuddyHeat = .normal
     private var images: [BuddyPart: CGImage] = [:]
+    private let character: any BuddyCharacter
+    private var geometry: BuddyGeometry { character.geometry }
     var onClick: (() -> Void)?
+    /// 미니 키보드의 키를 클릭함 (줄, 칸)
+    var onKeyClick: ((Int, Int) -> Void)?
     var onDragBegan: (() -> Void)?
     var onDragEnded: ((CGPoint) -> Void)?
     /// 누른 순간의 마우스·창 위치 (화면 좌표)
@@ -276,7 +362,8 @@ private final class BuddyLayerView: NSView {
 
     private var u: CGFloat { bounds.width / 96 }
 
-    override init(frame: CGRect) {
+    init(frame: CGRect, character: any BuddyCharacter) {
+        self.character = character
         super.init(frame: frame)
         wantsLayer = true
         layer?.backgroundColor = .clear
@@ -308,6 +395,36 @@ private final class BuddyLayerView: NSView {
             layer?.addSublayer(t)
             sparks.append(t)
         }
+        // 키캡 덮개: 그림 캔버스(위가 0)의 키 자리를 화면 좌표(아래가 0)로
+        let canvas = BuddyCanvas(size: frame.size)
+        for row in 0..<KeyPad.rows {
+            for col in 0..<KeyPad.cols {
+                let r = canvas.keyRect(row: row, col: col)
+                let cap = CALayer()
+                cap.frame = CGRect(x: r.minX, y: frame.height - r.maxY, width: r.width, height: r.height)
+                cap.cornerRadius = 1 * u
+                cap.backgroundColor = NSColor(red: 1, green: 0.85, blue: 0.4, alpha: 1).cgColor
+                cap.opacity = 0
+                layer?.insertSublayer(cap, above: hotKeys)
+                keyCaps.append(cap)
+            }
+        }
+        // 생각 중 점: 머리 오른쪽 위의 작은 말풍선
+        thinking.frame = CGRect(x: bounds.midX + 16 * u, y: bounds.height - 30 * u, width: 22 * u, height: 10 * u)
+        thinking.backgroundColor = NSColor.white.withAlphaComponent(0.95).cgColor
+        thinking.cornerRadius = 5 * u
+        thinking.borderColor = NSColor(white: 0, alpha: 0.12).cgColor
+        thinking.borderWidth = 1
+        thinking.isHidden = true
+        for i in 0..<3 {
+            let dot = CALayer()
+            dot.frame = CGRect(x: (4.5 + CGFloat(i) * 5) * u, y: 3.5 * u, width: 3 * u, height: 3 * u)
+            dot.cornerRadius = 1.5 * u
+            dot.backgroundColor = NSColor(red: 0.22, green: 0.15, blue: 0.12, alpha: 1).cgColor
+            thinking.addSublayer(dot)
+            thinkingDots.append(dot)
+        }
+        layer?.addSublayer(thinking)
         layer?.addSublayer(bubble)   // 맨 위
         loadImages()
     }
@@ -339,7 +456,13 @@ private final class BuddyLayerView: NSView {
         if dragging, let window {
             onDragEnded?(window.frame.origin)
         } else {
-            onClick?()
+            // 키보드 위를 눌렀으면 그 키, 아니면 친구를 쿡
+            let p = convert(event.locationInWindow, from: nil)
+            if let key = BuddyCanvas(size: bounds.size).key(at: CGPoint(x: p.x, y: bounds.height - p.y)) {
+                onKeyClick?(key.row, key.col)
+            } else {
+                onClick?()
+            }
         }
         press = nil
         dragging = false
@@ -356,7 +479,7 @@ private final class BuddyLayerView: NSView {
 
     private func image(_ part: BuddyPart) -> CGImage? {
         if let cached = images[part] { return cached }
-        let renderer = ImageRenderer(content: BuddyArtwork(part: part).frame(width: bounds.width, height: bounds.height))
+        let renderer = ImageRenderer(content: BuddyArtwork(part: part, character: character).frame(width: bounds.width, height: bounds.height))
         renderer.scale = scale
         let image = renderer.cgImage
         images[part] = image
@@ -374,6 +497,7 @@ private final class BuddyLayerView: NSView {
         }
         for l in [flames, head, keyboard, hotKeys] + keyLight + paws + speedLines { l.contentsScale = scale }
         for t in sparks { t.contentsScale = scale }
+        for l in keyCaps + [thinking] + thinkingDots { l.contentsScale = scale }
         bubbleText.contentsScale = scale
         CATransaction.commit()
     }
@@ -431,14 +555,15 @@ private final class BuddyLayerView: NSView {
     }
 
     /// 키 입력 한 번: 앞발을 번갈아 내려치고, 키에 불이 들어오고, 글자가 튄다.
-    func strike() {
-        let i = nextLeft ? 0 : 1, other = 1 - i
-        nextLeft.toggle()
+    /// - Parameter left: 어느 발로 칠지 (nil이면 번갈아)
+    func strike(left: Bool? = nil) {
+        let i = (left ?? nextLeft) ? 0 : 1, other = 1 - i
+        nextLeft = i == 1
 
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.06)
         paws[i].transform = CATransform3DIdentity                                         // 내려침
-        paws[other].transform = CATransform3DMakeTranslation(0, BuddyGeometry.pawLift * u, 0)  // 다른 발은 듦
+        paws[other].transform = CATransform3DMakeTranslation(0, geometry.pawLift * u, 0)  // 다른 발은 듦
         speedLines[i].opacity = 0
         speedLines[other].opacity = heat >= .fast ? 1 : 0
         CATransaction.commit()
@@ -464,12 +589,12 @@ private final class BuddyLayerView: NSView {
         spark.fontSize = 9 * u
         spark.foregroundColor = heat == .blazing ? NSColor(red: 1, green: 0.42, blue: 0.18, alpha: 1).cgColor
                                                  : NSColor(red: 0.22, green: 0.15, blue: 0.12, alpha: 1).cgColor
-        let x = bounds.midX + side * (BuddyGeometry.sparkX + CGFloat.random(in: -2...2)) * u
-        spark.position = CGPoint(x: x, y: BuddyGeometry.sparkY * u)
+        let x = bounds.midX + side * (geometry.sparkX + CGFloat.random(in: -2...2)) * u
+        spark.position = CGPoint(x: x, y: geometry.sparkY * u)
         CATransaction.commit()
         let rise = CABasicAnimation(keyPath: "position.y")
-        rise.fromValue = BuddyGeometry.sparkY * u
-        rise.toValue = (BuddyGeometry.sparkY + 34) * u
+        rise.fromValue = geometry.sparkY * u
+        rise.toValue = (geometry.sparkY + 34) * u
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 1; fade.toValue = 0
         let group = CAAnimationGroup()
@@ -477,6 +602,90 @@ private final class BuddyLayerView: NSView {
         group.duration = heat == .blazing ? 0.5 : 0.7
         group.timingFunction = CAMediaTimingFunction(name: .easeOut)
         spark.add(group, forKey: "spark")
+    }
+
+    // MARK: ③ 키캡 뽁뽁이
+
+    /// 키 하나를 누름: 그쪽 앞발이 치고, 키가 쑥 들어갔다 나오며 불이 켜진 채로 남는다.
+    func pressKey(row: Int, col: Int, result: KeyPad.Press) {
+        let cap = keyCaps[KeyPad.index(row: row, col: col)]
+        strike(left: col * 2 + 1 < KeyPad.cols)   // 가운데 열은 오른발
+        // 타이핑 중이 아니면 잠깐 뒤 앞발을 키보드 위로 되돌림
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { [weak self] in
+            guard let self, self.mood != .excited else { return }
+            CATransaction.begin(); CATransaction.setAnimationDuration(0.08)
+            self.paws.forEach { $0.transform = CATransform3DIdentity }
+            self.speedLines.forEach { $0.opacity = 0 }
+            CATransaction.commit()
+        }
+
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        cap.opacity = 1
+        CATransaction.commit()
+        let push = CAKeyframeAnimation(keyPath: "transform")
+        push.values = [CATransform3DMakeScale(0.7, 0.6, 1), CATransform3DMakeScale(1.15, 1.15, 1), CATransform3DIdentity].map { NSValue(caTransform3D: $0) }
+        push.keyTimes = [0, 0.45, 1]
+        push.duration = 0.2
+        cap.add(push, forKey: "push")
+
+        if result == .completed { celebrate() }
+    }
+
+    /// 다 켰을 때: 키들이 왼쪽부터 물결처럼 반짝인 뒤 모두 꺼진다.
+    private func celebrate() {
+        let now = layer.map { $0.convertTime(CACurrentMediaTime(), from: nil) } ?? CACurrentMediaTime()
+        for (i, cap) in keyCaps.enumerated() {
+            let col = i % KeyPad.cols, row = i / KeyPad.cols
+            let wave = CAKeyframeAnimation(keyPath: "opacity")
+            wave.values = [1, 0.2, 1, 1, 0]
+            wave.keyTimes = [0, 0.15, 0.3, 0.8, 1]
+            wave.duration = 1.1
+            wave.beginTime = now + Double(col) * 0.05 + Double(row) * 0.03
+            wave.fillMode = .backwards
+            cap.add(wave, forKey: "wave")
+        }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        keyCaps.forEach { $0.opacity = 0 }
+        CATransaction.commit()
+        for k in 0..<4 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12 * Double(k)) { [weak self] in self?.strike() }
+        }
+    }
+
+    /// 한동안 안 눌러서 켜진 키를 모두 끈다 (천천히).
+    func clearKeys() {
+        CATransaction.begin(); CATransaction.setAnimationDuration(0.6)
+        keyCaps.forEach { $0.opacity = 0 }
+        CATransaction.commit()
+    }
+
+    // MARK: ⑦ 에이전트 알림
+
+    /// 에이전트가 일하는 동안: 머리 옆 점 세 개가 차례로 깜빡인다.
+    func setThinking(_ on: Bool) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        thinking.isHidden = !on
+        CATransaction.commit()
+        for (i, dot) in thinkingDots.enumerated() {
+            if on {
+                let blink = CAKeyframeAnimation(keyPath: "opacity")
+                blink.values = [0.25, 1, 0.25, 0.25]
+                blink.keyTimes = [0, 0.2, 0.4, 1]
+                blink.duration = 1.2
+                blink.timeOffset = 1.2 - Double(i) * 0.2
+                blink.repeatCount = .infinity
+                dot.add(blink, forKey: "blink")
+            } else {
+                dot.removeAllAnimations()
+            }
+        }
+    }
+
+    /// 머리를 여러 번 콩콩 뛰게 한다 (알림·축하).
+    func hop(times: Int) {
+        let a = jump(height: 9 * u, duration: 0.32)
+        a.repeatCount = Float(times)
+        head.add(a, forKey: "hop")
     }
 
     /// 모든 움직임을 그 자리에서 멈춘다 (Core Animation 시간을 멈춤).
@@ -496,8 +705,11 @@ private final class BuddyLayerView: NSView {
         root.beginTime = root.convertTime(CACurrentMediaTime(), from: nil) - paused
     }
 
-    /// 머리 위에 말풍선을 잠깐 띄운다 (약 2초).
-    func say(_ text: String) {
+    /// 머리 위에 말풍선을 띄운다.
+    /// - Parameters:
+    ///   - duration: 보이는 시간 (기본 약 2초)
+    ///   - sticky: true면 `hideBubble()`을 부를 때까지 띄워 둔다 (에이전트 "다 됐어요!")
+    func say(_ text: String, duration: CFTimeInterval = 2.2, sticky: Bool = false) {
         let font = NSFont.systemFont(ofSize: 9.5 * u, weight: .semibold)
         let textSize = (text as NSString).size(withAttributes: [.font: font])
         let width = min(bounds.width - 2 * u, ceil(textSize.width) + 12 * u)
@@ -511,16 +723,34 @@ private final class BuddyLayerView: NSView {
         bubbleText.truncationMode = .end
         CATransaction.commit()
 
-        let show = CAKeyframeAnimation(keyPath: "opacity")
-        show.values = [0, 1, 1, 0]
-        show.keyTimes = [0, 0.06, 0.85, 1]
-        show.duration = 2.2
-        bubble.add(show, forKey: "say")
+        bubble.removeAllAnimations()
         let pop = CAKeyframeAnimation(keyPath: "transform.scale")
         pop.values = [0.7, 1.05, 1]
-        pop.keyTimes = [0, 0.05, 0.1]
-        pop.duration = 2.2
+        pop.keyTimes = [0, 0.5, 1]
+        pop.duration = 0.22
         bubble.add(pop, forKey: "pop")
+        if sticky {
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            bubble.opacity = 1
+            CATransaction.commit()
+            return
+        }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        bubble.opacity = 0
+        CATransaction.commit()
+        let show = CAKeyframeAnimation(keyPath: "opacity")
+        show.values = [0, 1, 1, 0]
+        show.keyTimes = [0, NSNumber(value: 0.13 / duration), NSNumber(value: 1 - 0.33 / duration), 1]
+        show.duration = duration
+        bubble.add(show, forKey: "say")
+    }
+
+    /// 띄워 둔 말풍선을 천천히 닫는다.
+    func hideBubble() {
+        bubble.removeAnimation(forKey: "say")
+        CATransaction.begin(); CATransaction.setAnimationDuration(0.3)
+        bubble.opacity = 0
+        CATransaction.commit()
     }
 
     private func breathing(duration: CFTimeInterval, amount: Double) -> CAAnimation {

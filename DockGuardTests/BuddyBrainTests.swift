@@ -138,19 +138,4 @@ struct BuddyBrainTests {
         }
         #expect(changes >= 2)   // 평소→신남(보통), 보통→빠름→폭발
     }
-
-    // MARK: - 말풍선 한마디
-
-    @Test func 기분마다_한마디가_있고_돌아가며_나옴() {
-        for mood in BuddyMood.allCases {
-            for heat in [BuddyHeat.normal, .fast, .blazing] {
-                #expect(!BuddyLines.lines(mood: mood, heat: heat).isEmpty)
-            }
-        }
-        let a = BuddyLines.line(mood: .idle, heat: .normal, index: 0)
-        let b = BuddyLines.line(mood: .idle, heat: .normal, index: 1)
-        #expect(a != b)                                                          // 연달아 같은 말 없음
-        #expect(BuddyLines.line(mood: .idle, heat: .normal, index: -1) == BuddyLines.lines(mood: .idle, heat: .normal).last)
-        #expect(BuddyLines.lines(mood: .excited, heat: .blazing) != BuddyLines.lines(mood: .excited, heat: .normal))
-    }
 }

@@ -99,6 +99,16 @@ final class AppState {
             applyBuddyAppearance()
         }
     }
+    /// 설정 ▸ Dock 친구 ▸ 종류. 펫 ID로 저장하고, 없는 ID면 기본 펫.
+    var buddyCharacterID: String {
+        didSet {
+            guard loaded, buddyCharacterID != oldValue else { return }
+            defaults.set(buddyCharacterID, forKey: Keys.buddyCharacter)
+            guard !isTestHost else { return }
+            buddy?.setCharacter(BuddyCharacters.character(id: buddyCharacterID))
+        }
+    }
+
     /// 설정 ▸ Dock 친구 ▸ 자리 (Dock 오른쪽·왼쪽)
     var buddyCorner: BuddyCorner {
         didSet {
@@ -255,6 +265,7 @@ final class AppState {
         static let buddySize = "buddySize"
         static let buddyOpacity = "buddyOpacity"
         static let buddyCorner = "buddyCorner"
+        static let buddyCharacter = "buddyCharacter"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -281,6 +292,8 @@ final class AppState {
         buddySize = defaults.string(forKey: Keys.buddySize).flatMap(BuddySize.init(rawValue:)) ?? .medium
         buddyOpacity = min(max(defaults.double(forKey: Keys.buddyOpacity), 0.2), 1)
         buddyCorner = defaults.string(forKey: Keys.buddyCorner).flatMap(BuddyCorner.init(rawValue:)) ?? .right
+        // 없는 펫(지웠거나 더 새 버전에서 저장)이면 기본 펫으로
+        buddyCharacterID = BuddyCharacters.character(id: defaults.string(forKey: Keys.buddyCharacter)).id
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -419,6 +432,7 @@ final class AppState {
                 let controller = BuddyController()
                 controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
                 controller.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
+                controller.setCharacter(BuddyCharacters.character(id: buddyCharacterID))
                 buddy = controller
             }
             buddy?.show()
@@ -427,6 +441,55 @@ final class AppState {
             buddy?.hide()
             buddy = nil   // 꺼져 있을 때는 아무것도 남기지 않는다
         }
+    }
+
+    // MARK: AI 에이전트 알림 (PLAN.md 13)
+
+    /// `dockguard://buddy/<working|done|attention>`을 받는다. 친구가 꺼져 있으면 무시.
+    func handleURL(_ url: URL) {
+        guard let signal = BuddySignal(url: url) else {
+            Log.app.notice("모르는 주소 무시: \(url.scheme ?? "", privacy: .public)://\(url.host() ?? "", privacy: .public)")
+            return
+        }
+        Log.app.notice("에이전트 신호: \(signal.rawValue, privacy: .public)\(self.buddy == nil ? " (친구 꺼짐 → 무시)" : "", privacy: .public)")
+        buddy?.receive(signal)
+    }
+
+    func previewAgentSignal(_ signal: BuddySignal) {
+        buddy?.receive(signal)
+    }
+
+    static let agentHelpPage = URL(string: "https://github.com/JaeHyeon-Cho/DockGuard#ai-agent-alerts")!
+
+    /// Claude Code `~/.claude/settings.json`에 넣을 훅.
+    /// `open -g`: DockGuard를 앞으로 띄우지 않음 · 출력 없음: 대화에 섞이지 않음 · `async`: Claude가 기다리지 않음
+    /// · `|| true`: DockGuard가 없어도 Claude Code를 막지 않음 · 권한 확인은 `permission_prompt`만 (idle_prompt는 끝난 뒤 1분마다 와서 뺌)
+    static var agentHookSettings: String {
+        func command(_ signal: BuddySignal) -> String {
+            #"{ "type": "command", "command": "open -g \"\#(signal.url.absoluteString)\" >/dev/null 2>&1 || true", "async": true }"#
+        }
+        return """
+        {
+          "hooks": {
+            "UserPromptSubmit": [
+              { "hooks": [ \(command(.working)) ] }
+            ],
+            "Stop": [
+              { "hooks": [ \(command(.done)) ] }
+            ],
+            "Notification": [
+              { "matcher": "permission_prompt", "hooks": [ \(command(.attention)) ] }
+            ]
+          }
+        }
+        """
+    }
+
+    func copyAgentHookSettings() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(Self.agentHookSettings, forType: .string)
+        buddy?.announce(String(localized: "설정을 복사했어요"))
+        Log.app.notice("에이전트 훅 설정 복사")
     }
 
     private func repositionBuddy() {
