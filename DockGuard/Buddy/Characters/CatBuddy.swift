@@ -18,13 +18,14 @@ nonisolated struct CatBuddy: BuddyCharacter {
         let headY = H - 26 * u - headH + (sleepy ? 8 * u : 0)
         let head = CGRect(x: W / 2 - headW / 2, y: headY, width: headW, height: headH)
 
-        // 귀
+        // 귀: 바깥쪽 밑동을 조금 더 낮게 (머리 둥근 모서리 안에 묻히게). 좌우를 똑같이 뒤집어 그린다.
+        // 예전엔 오른쪽 귀만 바깥 밑동이 높아서 얼굴 밖으로 삐져나와 잘려 보였음 (2026-12-10 사용자 의견).
         for side in [-1.0, 1.0] {
             var ear = Path()
             let ex = W / 2 + side * 16 * u
-            ear.move(to: CGPoint(x: ex - 8 * u, y: head.minY + 8 * u))
+            ear.move(to: CGPoint(x: ex + side * 8 * u, y: head.minY + 8 * u))   // 바깥
             ear.addLine(to: CGPoint(x: ex + side * 2 * u, y: head.minY - 8 * u))
-            ear.addLine(to: CGPoint(x: ex + 8 * u, y: head.minY + 6 * u))
+            ear.addLine(to: CGPoint(x: ex - side * 8 * u, y: head.minY + 6 * u)) // 안쪽
             ear.closeSubpath()
             ctx.fill(ear, with: .color(Self.fur2))
         }

@@ -20,8 +20,8 @@ final class BuddyController {
     var isShown: Bool { panel != nil }
 
     /// 기분: 켜져 있을 때만 `tickInterval`마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
-    /// 입력 횟수를 읽는 간격. 키 하나하나에 앞발이 맞춰 움직이게 짧게 (2026-12-10 0.1 → 1/30초, 사용자 요청)
-    static let tickInterval: TimeInterval = 1.0 / 30
+    /// 입력 횟수를 읽는 간격. 키 하나하나에 앞발이 맞춰 움직이게 짧게 (2026-12-10 사용자 요청으로 0.1 → 1/30 → 1/60초)
+    static let tickInterval: TimeInterval = 1.0 / 60
     /// 한 번에 여러 키가 들어오면 다음 확인들에 나눠 치는데, 이보다 많이 밀리면 버린다 (늦게 따라오지 않게)
     static let maxPendingStrikes = 3
     private var pendingStrikes = 0
@@ -70,6 +70,7 @@ final class BuddyController {
         self.panel = panel
         self.view = view
         brain = BuddyBrain(now: Date())
+        KeyPressTap.start()   // 입력 모니터링 권한이 있을 때만 (없으면 누적 횟수로 봄)
         activity = ActivityMonitor()
         keyPad = KeyPad()
         sticky = StickyBubble()
@@ -118,6 +119,7 @@ final class BuddyController {
         panel.contentView = nil
         self.panel = nil
         self.view = nil
+        KeyPressTap.stop()   // 친구가 꺼져 있을 때는 키 입력을 받지 않는다
         Log.app.notice("Dock 친구 숨김")
     }
 
@@ -221,7 +223,17 @@ final class BuddyController {
         Log.app.notice("Dock 친구 \(self.isPaused ? "쉼" : "다시 움직임", privacy: .public) (\(self.pauseReasons.map(\.rawValue).sorted().joined(separator: ","), privacy: .public))")
     }
 
+    /// 키를 누른 순간을 받고 있는지 (진단 정보용)
+    var isKeyTapActive: Bool { KeyPressTap.isActive }
+    private var ticksSinceTapCheck = 0
+
     private func tick() {
+        // 나중에 권한을 줬으면(또는 탭이 꺼졌으면) 2초마다 다시 켜 본다
+        ticksSinceTapCheck += 1
+        if ticksSinceTapCheck >= 120 {
+            ticksSinceTapCheck = 0
+            if !KeyPressTap.isActive { KeyPressTap.start() }
+        }
         let (keys, clicks) = activity.read()
         let now = Date()
         let changed = brain.update(keys: keys, clicks: clicks, now: now)
@@ -233,7 +245,7 @@ final class BuddyController {
         if changed {
             view?.apply(mood: brain.mood, heat: brain.heat)
         }
-        // 키 하나에 앞발 한 번. 한 번의 확인(1/30초) 사이에 여러 키가 들어오면 다음 확인들에 나눠 친다.
+        // 키 하나에 앞발 한 번. 한 번의 확인(1/60초) 사이에 여러 키가 들어오면 다음 확인들에 나눠 친다.
         guard brain.mood == .excited else { pendingStrikes = 0; return }
         pendingStrikes = min(pendingStrikes + keys, Self.maxPendingStrikes)
         if pendingStrikes > 0 {
@@ -535,7 +547,8 @@ private final class BuddyLayerView: NSView {
         }
 
         // 빠름 이상이 아니면 속도선 숨김
-        if !(mood == .excited && heat >= .fast) { speedLines.forEach { $0.opacity = 0 } }
+        // 속도선은 평소 숨김 — 빠를 때 앞발로 칠 때만 잠깐 보인다 (strike)
+        speedLines.forEach { $0.opacity = 0 }
         // 타이핑이 아니면 두 발 모두 키보드 위로
         if mood != .excited { paws.forEach { $0.transform = CATransform3DIdentity } }
         CATransaction.commit()
@@ -560,13 +573,30 @@ private final class BuddyLayerView: NSView {
         let i = (left ?? nextLeft) ? 0 : 1, other = 1 - i
         nextLeft = i == 1
 
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.06)
-        paws[i].transform = CATransform3DIdentity                                         // 내려침
-        paws[other].transform = CATransform3DMakeTranslation(0, geometry.pawLift * u, 0)  // 다른 발은 듦
-        speedLines[i].opacity = 0
-        speedLines[other].opacity = heat >= .fast ? 1 : 0
+        // 키 하나에 앞발 한 번 "톡": 살짝 든 자리에서 바로 내려쳐 키에 닿고, 조금 튀었다가 제자리.
+        // 닿는 순간이 키를 누른 순간이 되게 내려치기부터 시작한다 (2026-12-10 사용자 요청 "키보드와 싱크").
+        // 두 발 모두 평소엔 키보드 위에 있고, 든 채로 남지 않는다.
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        paws[i].transform = CATransform3DIdentity
+        paws[other].transform = CATransform3DIdentity
+        speedLines.forEach { $0.opacity = 0 }
         CATransaction.commit()
+        let lift = geometry.pawLift * u
+        let tap = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        tap.values = [lift * 0.7, 0, lift * 0.3, 0]
+        tap.keyTimes = [0, 0.22, 0.55, 1]
+        tap.timingFunctions = [CAMediaTimingFunction(name: .easeIn), CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeIn)]
+        tap.duration = 0.15
+        paws[i].add(tap, forKey: "tap")
+        // 빠를 때는 친 발 옆에 속도선이 잠깐
+        speedLines[other].removeAnimation(forKey: "flash")
+        if heat >= .fast {
+            let lines = CAKeyframeAnimation(keyPath: "opacity")
+            lines.values = [1, 1, 0]
+            lines.keyTimes = [0, 0.4, 1]
+            lines.duration = 0.18
+            speedLines[i].add(lines, forKey: "flash")
+        }
 
         // 누른 키 불빛
         let flash = CABasicAnimation(keyPath: "opacity")

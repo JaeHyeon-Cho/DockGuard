@@ -182,7 +182,22 @@ struct MenuContent: View {
             Divider()
             Menu("AI 에이전트 알림") {
                 Text("에이전트가 일을 마치면 친구가 알려 줘요")
-                Button("Claude Code 훅 설정 복사") { state.copyAgentHookSettings() }
+                Divider()
+                switch state.claudeState {
+                case .hooks(.connected):
+                    Text("✓ Claude Code에 연결됨")
+                    Button("Claude Code 연결 끊기…") { state.disconnectClaudeCode() }
+                case .hooks(.partial):
+                    Text("⚠️ Claude Code에 일부만 연결돼 있어요")
+                    Button("Claude Code에 다시 연결하기…") { state.connectClaudeCode() }
+                case .hooks(.notConnected):
+                    Button("Claude Code에 연결하기…") { state.connectClaudeCode() }
+                case .unreadable:
+                    Text("⚠️ Claude Code 설정 파일을 읽지 못했어요")
+                case .noClaude:
+                    Text("Claude Code를 찾지 못했어요")
+                }
+                Button("훅 설정 복사 (직접 넣기)") { state.copyAgentHookSettings() }
                 Button("설명 보기…") { NSWorkspace.shared.open(AppState.agentHelpPage) }
                 Divider()
                 Button("미리 보기: 작업 중") { state.previewAgentSignal(.working) }
@@ -218,6 +233,7 @@ struct MenuContent: View {
                 Text(verbatim: "Dock 친구: \(Self.describe(state.buddyDiagnostics.frame)) · Dock 막대: \(Self.describe(state.buddyDiagnostics.dockBar))")
                 let rate = state.buddyDiagnostics.typingRate, peak = state.buddyDiagnostics.peakTypingRate
                 Text("타이핑 빠르기: 초당 \(rate.formatted(.number.precision(.fractionLength(1))))타 · 최고 \(peak.formatted(.number.precision(.fractionLength(1))))타 (\(Int(peak * 60))타/분)")
+                Text(KeyPressTap.isActive ? "키 입력: 누른 순간마다 (입력 모니터링 허용됨)" : "키 입력: 0.5초마다 묶어서 (입력 모니터링 권한 없음)")
                 Text("빠름 초당 \(Int(BuddyBrain.fastRate))타 · 불꽃 초당 \(Int(BuddyBrain.blazingRate))타 (최근 \(Int(BuddyBrain.heatWindow))초 평균)")
             }
             if let result = state.lastMoveResult {
