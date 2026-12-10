@@ -9,6 +9,8 @@ import SwiftUI
 /// 머리 표정
 nonisolated enum BuddyFace: String, Sendable, CaseIterable {
     case normal, blink, focused, intense, sleepy, surprised
+    /// 배고픔 (키우기에서 굶었을 때, PLAN.md 18) — 처진 눈썹, 축 늘어진 입, 침
+    case hungry
 }
 
 /// 그림 부품

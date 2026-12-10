@@ -53,6 +53,13 @@ nonisolated struct CatBuddy: BuddyCharacter {
                 ctx.fill(Path(ellipseIn: CGRect(x: ex - 3.4 * u, y: eyeY - 3.4 * u, width: 6.8 * u, height: 6.8 * u)), with: .color(ink))
             case .normal:
                 ctx.fill(Path(roundedRect: CGRect(x: ex - 2.2 * u, y: eyeY - 3.5 * u, width: 4.4 * u, height: 7 * u), cornerRadius: 2.2 * u), with: .color(ink))
+            case .hungry:
+                // 반쯤 감긴 눈 + 안쪽이 올라간 처진 눈썹
+                ctx.fill(Path(roundedRect: CGRect(x: ex - 2.2 * u, y: eyeY - 1 * u, width: 4.4 * u, height: 4.5 * u), cornerRadius: 2.2 * u), with: .color(ink))
+                var brow = Path()
+                brow.move(to: CGPoint(x: ex + side * 4.5 * u, y: eyeY - 3.5 * u))
+                brow.addLine(to: CGPoint(x: ex - side * 3 * u, y: eyeY - 6.5 * u))
+                ctx.stroke(brow, with: .color(ink), style: StrokeStyle(lineWidth: 1.6 * u, lineCap: .round))
             }
         }
         // 볼
@@ -74,6 +81,8 @@ nonisolated struct CatBuddy: BuddyCharacter {
                        with: .color(ink), lineWidth: 1.4 * u)
         case .sleepy:
             break
+        case .hungry:
+            Self.hungryMouth(&ctx, at: CGPoint(x: W / 2, y: mouthY + 1 * u), u: u, ink: ink)
         case .normal, .blink, .focused:
             var m = Path()
             m.move(to: CGPoint(x: W / 2 - 3 * u, y: mouthY))
@@ -102,6 +111,40 @@ nonisolated struct CatBuddy: BuddyCharacter {
         let rect = CGRect(x: p.x - 7 * c.u, y: p.y - 5 * c.u, width: 14 * c.u, height: 10 * c.u)
         ctx.fill(Path(ellipseIn: rect), with: .color(Self.fur1))
         ctx.stroke(Path(ellipseIn: rect), with: .color(Self.fur2), lineWidth: 1 * c.u)
+    }
+
+    /// 배고픈 입: 벌어진 물결 입 + 한쪽으로 흐르는 침. 모든 펫이 함께 쓴다.
+    /// `drool`이 투명이면 침을 선으로만 그린다 (연필 그림체).
+    static func hungryMouth(_ ctx: inout GraphicsContext, at p: CGPoint, u: CGFloat, ink: Color,
+                            drool: Color = Color(red: 0.6, green: 0.85, blue: 1.0)) {
+        var m = Path()
+        m.move(to: CGPoint(x: p.x - 4 * u, y: p.y + 1 * u))
+        m.addQuadCurve(to: CGPoint(x: p.x - 1.3 * u, y: p.y + 0.6 * u), control: CGPoint(x: p.x - 2.7 * u, y: p.y - 0.6 * u))
+        m.addQuadCurve(to: CGPoint(x: p.x + 1.3 * u, y: p.y + 0.6 * u), control: CGPoint(x: p.x, y: p.y + 2 * u))
+        m.addQuadCurve(to: CGPoint(x: p.x + 4 * u, y: p.y + 1 * u), control: CGPoint(x: p.x + 2.7 * u, y: p.y - 0.6 * u))
+        ctx.stroke(m, with: .color(ink), style: StrokeStyle(lineWidth: 1.3 * u, lineCap: .round, lineJoin: .round))
+        // 침 한 방울
+        var d = Path()
+        let s = CGPoint(x: p.x + 3 * u, y: p.y + 1.6 * u)
+        d.move(to: s)
+        d.addQuadCurve(to: CGPoint(x: s.x, y: s.y + 4.5 * u), control: CGPoint(x: s.x + 2.4 * u, y: s.y + 3.8 * u))
+        d.addQuadCurve(to: s, control: CGPoint(x: s.x - 2.4 * u, y: s.y + 3.8 * u))
+        if drool == .clear {
+            ctx.stroke(d, with: .color(ink), lineWidth: 0.9 * u)
+        } else {
+            ctx.fill(d, with: .color(drool))
+        }
+    }
+
+    func nurtureLines(_ event: BuddyNurtureEvent) -> [String] {
+        switch event {
+        case .fed: [String(localized: "냠냠! 맛있다냥"), String(localized: "츄르는 없어요?")]
+        case .cleaned: [String(localized: "고마워요!"), String(localized: "깨끗하다냥")]
+        case .noFood: [String(localized: "밥이 없다냥…")]
+        case .peckish: [String(localized: "출출하다냥…"), String(localized: "간식 시간?")]
+        case .starving: [String(localized: "배고파요… 냐…"), String(localized: "밥 주세요…"), String(localized: "힘이 안 나요…")]
+        case .messy: [String(localized: "치워 주라냥…")]
+        }
     }
 
     func lines(mood: BuddyMood, heat: BuddyHeat) -> [String] {

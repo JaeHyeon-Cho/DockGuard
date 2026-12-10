@@ -14,7 +14,11 @@ final class BuddyController {
     /// 크기 배율 (설정 ▸ Dock 친구 ▸ 크기)
     private(set) var sizeScale: CGFloat = 1
     private var opacity: CGFloat = 1
-    var size: CGSize { CGSize(width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale) }
+    /// 창 크기. 키우기를 켜면 밥그릇·똥 자리만큼 가로로 넓다 (PLAN.md 18.4).
+    var size: CGSize {
+        let base = nurtureEnabled ? NurtureLayout.size : Self.baseSize
+        return CGSize(width: base.width * sizeScale, height: base.height * sizeScale)
+    }
     /// 지금 펫 (설정 ▸ Dock 친구 ▸ 종류)
     private(set) var character: any BuddyCharacter = BuddyCharacters.defaultCharacter
     var isShown: Bool { panel != nil }
@@ -42,6 +46,28 @@ final class BuddyController {
     /// 쉬는 동안(화면 잠금 등) 받은 마지막 신호. 다시 움직일 때 보여 준다.
     private var pendingSignal: BuddySignal?
 
+    // MARK: 키우기 상태 (PLAN.md 18)
+
+    static let nurtureKey = "buddyNurtureState"
+    /// 키우기 켜짐 (설정 ▸ Dock 친구 ▸ 키우기). 꺼져 있으면 토큰·배고픔 모두 멈춘다.
+    private(set) var nurtureEnabled = false
+    /// 밥·포만감·똥. 모든 펫이 함께 쓰고 앱을 껐다 켜도 이어진다.
+    private(set) var nurture = BuddyNurture.decoded(UserDefaults.standard.data(forKey: BuddyController.nurtureKey))
+    /// 메뉴에 보일 상태가 바뀌었을 때 (1초에 한 번 정도, 먹이기·치우기 때 바로)
+    var onNurtureChanged: ((BuddyNurture) -> Void)?
+    private var overlay: NurtureLayerView?
+    /// 마지막으로 깨어 있는 시간을 넘긴 때. 쉬었다 다시 움직이면 nil (쉬는 동안은 배가 꺼지지 않게).
+    private var lastNurtureStep: Date?
+    private var nextNag = Date().addingTimeInterval(60)
+    private var lastSaved = Date()
+    /// 굶었을 때 앞발이 느리게: 마지막으로 친 때
+    private var lastStrike = Date.distantPast
+    /// 굶었을 때 앞발 사이 최소 간격
+    static let starvingStrikeInterval: TimeInterval = 0.22
+    private var starving: Bool { nurtureEnabled && nurture.hunger == .starving }
+    /// 굶으면 빠름·불꽃으로 올라가지 않는다
+    private var shownHeat: BuddyHeat { starving ? .normal : brain.heat }
+
     /// 드래그하는 동안에는 자리 다시 잡기·기분 그림 바꾸기를 하지 않는다.
     private var isDragging = false
     /// 사용자가 드래그해서 놓은 자리 (Cocoa 좌표의 왼쪽 아래 점). 받은 쪽이 저장한다.
@@ -60,12 +86,27 @@ final class BuddyController {
     func show() {
         guard panel == nil else { return }
         let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: size))
-        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size), character: character)
+        let petFrame = CGRect(x: nurtureEnabled ? NurtureLayout.side * sizeScale : 0, y: 0,
+                              width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale)
+        let view = BuddyLayerView(frame: petFrame, character: character)
         view.onClick = { [weak self] in self?.poke() }
         view.onKeyClick = { [weak self] row, col in self?.pressKey(row: row, col: col) }
         view.onDragBegan = { [weak self] in self?.dragBegan() }
         view.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
-        panel.contentView = view
+        if nurtureEnabled {
+            // 넓은 창: 가운데 펫, 그 위에 밥그릇·똥 (밥그릇·똥 자리가 아닌 클릭은 펫으로 통과)
+            let container = BuddyContainerView(frame: CGRect(origin: .zero, size: size))
+            container.addSubview(view)
+            let overlay = NurtureLayerView(frame: container.bounds)
+            overlay.onBowl = { [weak self] in self?.feed() }
+            overlay.onPoop = { [weak self] in self?.clean() }
+            container.addSubview(overlay)
+            overlay.update(nurture)
+            panel.contentView = container
+            self.overlay = overlay
+        } else {
+            panel.contentView = view
+        }
         panel.alphaValue = opacity
         self.panel = panel
         self.view = view
@@ -74,7 +115,9 @@ final class BuddyController {
         activity = ActivityMonitor()
         keyPad = KeyPad()
         sticky = StickyBubble()
-        view.apply(mood: brain.mood, heat: brain.heat)
+        lastNurtureStep = nil
+        nextNag = Date().addingTimeInterval(60)
+        view.apply(mood: brain.mood, heat: shownHeat, hungry: starving)
         view.setThinking(agent.isWorking)
         pauseReasons = []
         panel.orderFrontRegardless()
@@ -119,8 +162,23 @@ final class BuddyController {
         panel.contentView = nil
         self.panel = nil
         self.view = nil
+        self.overlay = nil
+        if nurtureEnabled { saveNurture() }
         KeyPressTap.stop()   // 친구가 꺼져 있을 때는 키 입력을 받지 않는다
         Log.app.notice("Dock 친구 숨김")
+    }
+
+    /// 키우기를 켜고 끈다. 창 크기가 바뀌므로 창을 새로 만든다 (자리는 부르는 쪽이 다시 잡음).
+    func setNurture(enabled: Bool) {
+        guard enabled != nurtureEnabled else { return }
+        nurtureEnabled = enabled
+        lastFrame = nil
+        onNurtureChanged?(nurture)
+        if panel != nil {
+            hide()
+            show()
+        }
+        Log.app.notice("Dock 친구 키우기 \(enabled ? "켬" : "끔", privacy: .public)")
     }
 
     /// 친구를 Dock이 있는 모니터(모르면 대상 모니터, 그것도 없으면 주 모니터)의 구석에 둔다.
@@ -204,16 +262,18 @@ final class BuddyController {
             if hidden { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
         }
         guard isPaused != wasPaused else { return }
+        lastNurtureStep = nil   // 쉬는 동안은 배가 꺼지지 않는다
         if isPaused {
             timer?.invalidate()
             timer = nil
             view?.pauseAnimations()
+            if nurtureEnabled { saveNurture() }
         } else {
             // 쉬는 동안 쌓인 입력 횟수는 반응하지 않게 새로 센다
             activity = ActivityMonitor()
             brain = BuddyBrain(now: Date())
             view?.resumeAnimations()
-            view?.apply(mood: brain.mood, heat: brain.heat)
+            refresh()
             startTimer()
             if let signal = pendingSignal {
                 pendingSignal = nil
@@ -237,26 +297,114 @@ final class BuddyController {
         let (keys, clicks) = activity.read()
         let now = Date()
         let changed = brain.update(keys: keys, clicks: clicks, now: now)
+        if nurtureEnabled { stepNurture(keys: keys, now: now) }
         if sticky.shouldDismiss(input: keys > 0 || clicks > 0, now: now) { view?.hideBubble() }
         if keyPad.expireIfIdle(now: now) { view?.clearKeys() }
         if agent.expire(now: now) { view?.setThinking(false) }
         peakTypingRate = max(peakTypingRate, brain.typingRate)
         guard !isDragging else { return }   // 들려 있는 동안은 놀란 얼굴 그대로
-        if changed {
-            view?.apply(mood: brain.mood, heat: brain.heat)
-        }
+        if changed { refresh() }
         // 키 하나에 앞발 한 번. 한 번의 확인(1/60초) 사이에 여러 키가 들어오면 다음 확인들에 나눠 친다.
+        // 굶었을 때는 힘이 없어 느리게: 밀린 건 버리고, 최소 간격을 둔다.
         guard brain.mood == .excited else { pendingStrikes = 0; return }
-        pendingStrikes = min(pendingStrikes + keys, Self.maxPendingStrikes)
-        if pendingStrikes > 0 {
+        pendingStrikes = min(pendingStrikes + keys, starving ? 1 : Self.maxPendingStrikes)
+        if pendingStrikes > 0, !starving || now.timeIntervalSince(lastStrike) >= Self.starvingStrikeInterval {
             pendingStrikes -= 1
+            lastStrike = now
             view?.strike()
         }
     }
 
+    /// 지금 기분·세기·배고픔에 맞는 그림으로
+    private func refresh() {
+        view?.apply(mood: brain.mood, heat: shownHeat, hungry: starving)
+    }
+
+    // MARK: 키우기 (PLAN.md 18)
+
+    /// 키 입력은 토큰으로, 깨어 있는 시간은 1초마다 넘긴다 (쉬는 동안은 tick이 돌지 않음).
+    private func stepNurture(keys: Int, now: Date) {
+        let wasStarving = nurture.hunger == .starving
+        if keys > 0 {
+            if nurture.addKeys(keys) > 0 {
+                Log.app.notice("밥이 생김 (\(self.nurture.meals, privacy: .public)개)")
+                overlay?.update(nurture)
+                onNurtureChanged?(nurture)
+                saveNurture()
+            } else {
+                overlay?.update(nurture)   // 진행 막대
+            }
+        }
+        guard let last = lastNurtureStep else { lastNurtureStep = now; return }
+        let elapsed = now.timeIntervalSince(last)
+        guard elapsed >= 1 else { return }
+        lastNurtureStep = now
+        // 타이머가 늦게 돌았거나 잠깐 멈췄던 경우를 대비해 한 번에 넘기는 시간은 짧게
+        if nurture.pass(awake: min(elapsed, 5)) > 0 {
+            overlay?.update(nurture, newPoop: true)
+            saveNurture()
+        }
+        if (nurture.hunger == .starving) != wasStarving {
+            Log.app.notice("Dock 친구 \(self.starving ? "배고픔" : "배고픔 풀림", privacy: .public)")
+            refresh()
+        }
+        onNurtureChanged?(nurture)
+        if now >= nextNag {
+            if let event = nurture.nagEvent, !sticky.isShown, !isDragging {
+                say(event)
+                nextNag = now.addingTimeInterval(BuddyNurture.nagInterval(event))
+            } else {
+                nextNag = now.addingTimeInterval(60)
+            }
+        }
+        if now.timeIntervalSince(lastSaved) >= 60 { saveNurture() }
+    }
+
+    /// 밥그릇을 누름 (또는 메뉴의 밥 주기) → 냠냠. 밥이 없으면 그릇만 흔들.
+    func feed() {
+        guard nurtureEnabled, panel != nil, !isPaused else { return }
+        sticky.dismiss()
+        let wasStarving = starving
+        if nurture.feed() {
+            view?.eat()
+            say(.fed)
+            overlay?.update(nurture)
+            if wasStarving { refresh() }
+            saveNurture()
+            onNurtureChanged?(nurture)
+            Log.app.notice("밥 줌 (남은 밥 \(self.nurture.meals, privacy: .public)개 · 포만감 \(Int(self.nurture.fullness), privacy: .public))")
+        } else {
+            say(.noFood)
+            overlay?.shakeBowl()
+        }
+    }
+
+    /// 똥을 누름 → 치움
+    private func clean() {
+        guard nurture.clean() else { return }
+        sticky.dismiss()
+        overlay?.cleanAway(index: nurture.poops)
+        overlay?.update(nurture)
+        say(.cleaned)
+        saveNurture()
+        onNurtureChanged?(nurture)
+    }
+
+    private func say(_ event: BuddyNurtureEvent) {
+        let lines = character.nurtureLines(event)
+        guard !lines.isEmpty else { return }
+        lineIndex += 1
+        view?.say(lines[lineIndex % lines.count], duration: 2.6)
+    }
+
+    private func saveNurture() {
+        UserDefaults.standard.set(nurture.encoded(), forKey: Self.nurtureKey)
+        lastSaved = Date()
+    }
+
     private func dragBegan() {
         isDragging = true
-        view?.apply(mood: .surprised, heat: .normal)
+        view?.apply(mood: .surprised, heat: .normal, hungry: false)
     }
 
     private func dragEnded(at origin: CGPoint) {
@@ -267,7 +415,7 @@ final class BuddyController {
             onMoved?(fitted.origin)
             Log.app.notice("Dock 친구 옮김: \(String(describing: fitted), privacy: .public)")
         }
-        view?.apply(mood: brain.mood, heat: brain.heat)
+        refresh()
     }
 
     /// ③ 미니 키보드의 키를 클릭함 → 그쪽 앞발이 내려치고 키에 불이 켜짐. 다 켜면 축하.
@@ -308,9 +456,13 @@ final class BuddyController {
     private func poke() {
         sticky.dismiss()
         let (before, heat) = (brain.mood, brain.heat)
-        lineIndex += 1
-        view?.say(BuddyLines.line(for: character, mood: before, heat: heat, index: lineIndex))
-        if brain.poke(now: Date()) { view?.apply(mood: brain.mood, heat: brain.heat) }
+        if starving {
+            say(.starving)   // 굶을 때는 쿡 찔러도 배고프다는 말만
+        } else {
+            lineIndex += 1
+            view?.say(BuddyLines.line(for: character, mood: before, heat: heat, index: lineIndex))
+        }
+        if brain.poke(now: Date()) { refresh() }
     }
 
     private func screenNumber(_ screen: NSScreen) -> CGDirectDisplayID? {
@@ -358,6 +510,8 @@ private final class BuddyLayerView: NSView {
 
     private var mood: BuddyMood = .idle
     private var heat: BuddyHeat = .normal
+    /// 굶음 (키우기): 배고픈 얼굴, 힘없이 느린 앞발, 글자도 덜 튐
+    private var hungry = false
     private var images: [BuddyPart: CGImage] = [:]
     private let character: any BuddyCharacter
     private var geometry: BuddyGeometry { character.geometry }
@@ -484,7 +638,7 @@ private final class BuddyLayerView: NSView {
         super.viewDidChangeBackingProperties()
         images.removeAll()   // 화면 배율이 바뀌면 다시 그린다
         loadImages()
-        apply(mood: mood, heat: heat)
+        apply(mood: mood, heat: heat, hungry: hungry)
     }
 
     private var scale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
@@ -515,7 +669,8 @@ private final class BuddyLayerView: NSView {
     }
 
     private func face(for mood: BuddyMood, heat: BuddyHeat) -> BuddyFace {
-        switch mood {
+        if hungry, mood == .idle || mood == .excited { return .hungry }
+        return switch mood {
         case .idle: .normal
         case .sleepy: .sleepy
         case .surprised: .surprised
@@ -524,10 +679,11 @@ private final class BuddyLayerView: NSView {
     }
 
     /// 기분·타이핑 세기에 맞는 그림과 움직임으로 바꾼다.
-    func apply(mood: BuddyMood, heat: BuddyHeat) {
-        let moodChanged = mood != self.mood
+    func apply(mood: BuddyMood, heat: BuddyHeat, hungry: Bool = false) {
+        let moodChanged = mood != self.mood || hungry != self.hungry
         self.mood = mood
         self.heat = heat
+        self.hungry = hungry
 
         CATransaction.begin(); CATransaction.setDisableActions(true)
         head.contents = image(.head(face(for: mood, heat: heat)))
@@ -555,6 +711,8 @@ private final class BuddyLayerView: NSView {
 
         guard moodChanged else { return }
         switch mood {
+        case .idle where hungry:
+            head.add(breathing(duration: 2.8, amount: 0.02), forKey: "breath")   // 기운 없이 느린 숨
         case .idle:
             head.add(breathing(duration: 1.8, amount: 0.04), forKey: "breath")
             head.add(flipping([image(.head(.normal)), image(.head(.blink)), image(.head(.normal))], keyTimes: [0, 0.95, 0.975, 1], period: 4), forKey: "blink")
@@ -581,12 +739,13 @@ private final class BuddyLayerView: NSView {
         paws[other].transform = CATransform3DIdentity
         speedLines.forEach { $0.opacity = 0 }
         CATransaction.commit()
-        let lift = geometry.pawLift * u
+        // 굶었을 때는 힘없이: 조금만 들고 천천히
+        let lift = geometry.pawLift * u * (hungry ? 0.35 : 1)
         let tap = CAKeyframeAnimation(keyPath: "transform.translation.y")
         tap.values = [lift * 0.7, 0, lift * 0.3, 0]
         tap.keyTimes = [0, 0.22, 0.55, 1]
         tap.timingFunctions = [CAMediaTimingFunction(name: .easeIn), CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeIn)]
-        tap.duration = 0.15
+        tap.duration = hungry ? 0.3 : 0.15
         paws[i].add(tap, forKey: "tap")
         // 빠를 때는 친 발 옆에 속도선이 잠깐
         speedLines[other].removeAnimation(forKey: "flash")
@@ -603,7 +762,8 @@ private final class BuddyLayerView: NSView {
         flash.fromValue = 1; flash.toValue = 0; flash.duration = 0.18
         keyLight[i].add(flash, forKey: "flash")
 
-        // 튀는 글자 (실제로 친 글자가 아니라 정해 둔 글자 — 앱은 무엇을 쳤는지 모른다)
+        // 튀는 글자 (실제로 친 글자가 아니라 정해 둔 글자 — 앱은 무엇을 쳤는지 모른다). 굶으면 세 번에 한 번만.
+        if hungry, Int.random(in: 0..<3) != 0 { return }
         let spark = sparks[nextSpark]
         nextSpark = (nextSpark + 1) % sparks.count
         let pool: [String]
@@ -709,6 +869,16 @@ private final class BuddyLayerView: NSView {
                 dot.removeAllAnimations()
             }
         }
+    }
+
+    /// 밥 먹기: 고개를 숙였다 들었다 세 번 (냠냠)
+    func eat() {
+        let a = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        let d = -3.5 * u
+        a.values = [0, d, 0, d, 0, d, 0]
+        a.duration = 0.9
+        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        head.add(a, forKey: "eat")
     }
 
     /// 머리를 여러 번 콩콩 뛰게 한다 (알림·축하).

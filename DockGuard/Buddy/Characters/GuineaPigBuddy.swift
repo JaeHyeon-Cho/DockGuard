@@ -138,6 +138,13 @@ nonisolated struct GuineaPigBuddy: BuddyCharacter {
                 stroke(brow, &ctx, 1.4 * u)
             case .surprised:
                 ctx.fill(oval(6 * u * sz, 7.6 * u * sz), with: .color(Self.pencil))
+            case .hungry:
+                // 아래로 처진 반쪽 눈 + 안쪽이 올라간 눈썹 (연필로 한 번)
+                ctx.fill(oval(5 * u * sz, 3.6 * u * sz).offsetBy(dx: 0, dy: 1 * u), with: .color(Self.pencil))
+                var brow = Path()
+                brow.move(to: CGPoint(x: ex + side * 4 * u, y: eyeY - 3.5 * u))
+                brow.addLine(to: CGPoint(x: ex - side * 3 * u, y: eyeY - 6.5 * u))
+                stroke(brow, &ctx, 1.1 * u)
             }
         }
 
@@ -165,6 +172,8 @@ nonisolated struct GuineaPigBuddy: BuddyCharacter {
             stroke(m, &ctx, 1.2 * u)
         case .sleepy:
             break
+        case .hungry:
+            CatBuddy.hungryMouth(&ctx, at: CGPoint(x: W / 2, y: mouthY + 0.5 * u), u: u, ink: Self.pencil, drool: Color.clear)
         case .normal, .blink, .focused:
             var upper = Path()
             upper.move(to: CGPoint(x: W / 2 - 4 * u, y: mouthY + 0.6 * u))
@@ -233,6 +242,17 @@ nonisolated struct GuineaPigBuddy: BuddyCharacter {
     }
 
     // 말투: 무뚝뚝하고 짧게 (귀여운 척 안 함)
+    func nurtureLines(_ event: BuddyNurtureEvent) -> [String] {
+        switch event {
+        case .fed: [String(localized: "…냠."), String(localized: "건초는?")]
+        case .cleaned: [String(localized: "됐다.")]
+        case .noFood: [String(localized: "비었어.")]
+        case .peckish: [String(localized: "출출.")]
+        case .starving: [String(localized: "뀨… 배고파."), String(localized: "밥.")]
+        case .messy: [String(localized: "치워.")]
+        }
+    }
+
     func lines(mood: BuddyMood, heat: BuddyHeat) -> [String] {
         switch mood {
         case .excited where heat == .blazing:
