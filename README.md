@@ -94,7 +94,7 @@ An optional little cat that sits next to the Dock on a tiny keyboard and types a
 | You click it | Jumps and says something in a speech bubble |
 
 - Drag it anywhere; the spot is remembered for each combination of displays. **Reset Dock Buddy Position** puts it back next to the Dock.
-- **Settings → Dock Buddy**: character (a cat, or a capybara with a yuzu on its head 🍊), size, opacity, and which side of the Dock it sits on.
+- **Settings → Dock Buddy**: character (a cat, a capybara with a yuzu on its head 🍊, or a scruffy pencil-sketch guinea pig ✏️), size, opacity, and which side of the Dock it sits on.
 - It pauses while the screen is locked or asleep and hides while another app is in full screen.
 - Diagnostics shows your current and best typing speed.
 

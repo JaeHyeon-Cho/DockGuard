@@ -401,6 +401,22 @@
         }
       }
     },
+    "Dock은 내가 본다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm watching the Dock"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock은 내가 본다"
+          }
+        }
+      }
+    },
     "Dock은 내가 지킨다": {
       "localizations": {
         "en": {
@@ -509,6 +525,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "~/.claude/settings.json에서 DockGuard 훅만 지웁니다. 다른 설정과 훅은 그대로예요. 바꾸기 전 파일은 같은 폴더에 백업합니다."
+          }
+        }
+      }
+    },
+    "…불 난다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…it's on fire"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…불 난다"
+          }
+        }
+      }
+    },
+    "…졸려": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…sleepy"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…졸려"
           }
         }
       }
@@ -689,6 +737,54 @@
         }
       }
     },
+    "건초 꿈 꾸는 중": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreaming of hay"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건초 꿈 꾸는 중"
+          }
+        }
+      }
+    },
+    "건초 있어?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got any hay?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건초 있어?"
+          }
+        }
+      }
+    },
+    "계속 쳐": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep typing"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속 쳐"
+          }
+        }
+      }
+    },
     "고양이": {
       "localizations": {
         "en": {
@@ -721,6 +817,38 @@
         }
       }
     },
+    "기니피그": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guinea Pig"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기니피그"
+          }
+        }
+      }
+    },
+    "깨우지 마": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't wake me"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "깨우지 마"
+          }
+        }
+      }
+    },
     "꺼짐": {
       "localizations": {
         "en": {
@@ -749,6 +877,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "꿈에서 타이핑 중"
+          }
+        }
+      }
+    },
+    "뀨.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wheek."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뀨."
+          }
+        }
+      }
+    },
+    "끝났어.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끝났어."
           }
         }
       }
@@ -845,6 +1005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "다 됐어요~"
+          }
+        }
+      }
+    },
+    "다 켰네.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All lit."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다 켰네."
           }
         }
       }
@@ -1153,6 +1329,22 @@
         }
       }
     },
+    "물 마셔": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drink some water"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "물 마셔"
+          }
+        }
+      }
+    },
     "물 한 잔 마셨어요?": {
       "localizations": {
         "en": {
@@ -1281,6 +1473,22 @@
         }
       }
     },
+    "보고 있어": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm watching"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고 있어"
+          }
+        }
+      }
+    },
     "보통": {
       "localizations": {
         "en": {
@@ -1405,6 +1613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "손가락에 불났어요"
+          }
+        }
+      }
+    },
+    "손이 안 보여": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't even see your hands"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "손이 안 보여"
           }
         }
       }
@@ -1825,6 +2049,22 @@
         }
       }
     },
+    "이거 봐 줘.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a look."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이거 봐 줘."
+          }
+        }
+      }
+    },
     "자리": {
       "localizations": {
         "en": {
@@ -2065,6 +2305,22 @@
         }
       }
     },
+    "타닥타닥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap tap tap"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타닥타닥"
+          }
+        }
+      }
+    },
     "타닥타닥!": {
       "localizations": {
         "en": {
@@ -2113,6 +2369,22 @@
         }
       }
     },
+    "털이 곤두섰다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fur's standing up"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "털이 곤두섰다"
+          }
+        }
+      }
+    },
     "투명도": {
       "localizations": {
         "en": {
@@ -2141,6 +2413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "하루 한 번 자동으로 업데이트 확인"
+          }
+        }
+      }
+    },
+    "허리 펴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit up straight"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허리 펴"
           }
         }
       }
