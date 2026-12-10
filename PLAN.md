@@ -594,6 +594,8 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **배포 준비** (2026-12-10) — 버전 0.7(빌드 8)로 올림 (새 기능 → 부 버전, `develop` → `main` PR 안에서). 사용자가 배포를 요청. Sparkle이 들어간 첫 버전이라 0.4~0.6 사용자는 이번 한 번만 직접 받음.
 
+✅ **배포** (2026-12-10) — PR #6 CI 두 개 통과(Sparkle 패키지 받기 포함) → merge commit으로 `main`에 합침(`0d651fd`) → `main`에서 처음부터 테스트 94개·Release 빌드(개인 팀 서명, Hardened Runtime, get-task-allow 없음, 앱·Sparkle 모두 Universal, 0.7 빌드 8, `SUFeedURL`·`SUPublicEDKey` 들어감) → 이 Mac에 덮어써서 설치, 권한 유지 → `v0.7` Release: `DockGuard-0.7.zip`(SHA-256 `a325d95b…e0f1`), 체크섬, `DockGuard-0.7-update.zip`(서명 검증 OK), `appcast.xml` → 내려받은 zip 체크섬 일치, 태그 = `main`, API latest = v0.7, `releases/latest/download/appcast.xml`이 빌드 8과 v0.7 업데이트 zip(200, 크기 일치)을 가리킴. Sparkle 서명 개인 키는 사용자가 파일로 꺼내 따로 보관함.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
