@@ -18,6 +18,7 @@ macOS moves the Dock to another display when you hold the pointer against the bo
 - New version notice — **Check for Updates…** in the menu, or an optional daily check (off by default). Opens the Releases page when a new version is out; never installs anything by itself
 - Moves the Dock to the chosen display — with a button, or automatically on launch, target change and display changes (waits until you stop using the mouse; can be turned off)
 - Stops watching the pointer entirely when the Dock is on the side or pinning is turned off
+- **Dock Buddy** (optional, off by default) — a little cat next to the Dock that types along with you (see below)
 - Menu bar only (no Dock icon), no third-party dependencies
 
 ## Requirements
@@ -79,6 +80,24 @@ By default the app is ad-hoc signed, so it builds without any certificate. Howev
 
 The menu bar icon shows a 🔒 while the Dock is pinned; ⚠️ means the permission is missing. If the permission is on but nothing happens, remove DockGuard from the Accessibility list with − and add it again.
 
+## Dock Buddy
+
+An optional little cat that sits next to the Dock on a tiny keyboard and types along with you. Turn it on with **Show Dock Buddy** in the menu; it's off by default.
+
+| When | What it does |
+|---|---|
+| Idle | Paws on the keyboard, breathing and blinking |
+| You type | Taps the keys with alternating paws, keys light up, letters pop out |
+| You type fast (5+ keys/s over 3 s) | Focused face, sweat drop, speed lines |
+| You type really fast (9+ keys/s over 3 s) | Flames behind it 🔥 |
+| No input for 5 minutes | Falls asleep on the keyboard |
+| You click it | Jumps and says something in a speech bubble |
+
+- Drag it anywhere; the spot is remembered for each combination of displays. **Reset Dock Buddy Position** puts it back next to the Dock.
+- **Settings → Dock Buddy**: size, opacity, and which side of the Dock it sits on.
+- It pauses while the screen is locked or asleep and hides while another app is in full screen.
+- Diagnostics shows your current and best typing speed.
+
 ## Menu
 
 The menu follows the system language (English or Korean). You can also pick a language in **Settings → Language** (applied after a restart).
@@ -86,9 +105,10 @@ The menu follows the system language (English or Korean). You can also pick a la
 | Item | What it does |
 |---|---|
 | Pin the Dock | Turn guarding on/off. The menu bar icon shows a lock while the Dock is pinned |
+| Show Dock Buddy | Turn the Dock Buddy on/off |
 | Display for the Dock ▸ | Pick the display that keeps the Dock |
 | Move the Dock to the Chosen Display | Bring the Dock over right now |
-| Settings ▸ | Auto-move, ⌃⌥⌘D shortcut, launch at login, daily update check, language |
+| Settings ▸ | Auto-move, ⌃⌥⌘D shortcut, launch at login, Dock Buddy (size, opacity, side), daily update check, language |
 | Check for Updates… | Ask GitHub whether a newer version exists |
 | Diagnostics ▸ | Version, pointer guard state, blocked edges, display list, where the Dock is |
 | Quit DockGuard | |
@@ -96,6 +116,7 @@ The menu follows the system language (English or Korean). You can also pick a la
 ## Privacy
 
 - The event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
+- The Dock Buddy reacts to **how many** keys and clicks you press — macOS's own running counters — never which keys. It needs no extra permission, and the letters it shows are made up.
 - The shortcut uses the system's global hotkey registration (`RegisterEventHotKey`), which only reports that the combination was pressed. Other keystrokes are never seen.
 - The network is used **only to check for updates** — when you click **Check for Updates…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.
 - Updates are never downloaded or installed by the app. It only opens this repository's Releases page in your browser.
@@ -135,9 +156,10 @@ The menu follows the system language (English or Korean). You can also pick a la
 | `DockGuard/DockMover.swift` | Finds which display has the Dock, moves the Dock |
 | `DockGuard/HotKey.swift` | Global shortcut |
 | `DockGuard/UpdateChecker.swift` | New version check (GitHub Releases) |
+| `DockGuard/Buddy/` | Dock Buddy: placement, window, mood and typing speed, input counts, drawing, full-screen detection |
 | `Config/` | Code signing settings (`Signing.xcconfig`, `Local.xcconfig.example`), app icon drawing script (`icon/`) |
 | `.github/workflows/test.yml` | CI: unit tests and a Release build on every push and pull request |
-| `DockGuardTests/` | Unit tests (edges, target resolution, tap state, settings, update check) |
+| `DockGuardTests/` | Unit tests (edges, target resolution, tap state, settings, update check, Dock Buddy) |
 
 Run the tests:
 
