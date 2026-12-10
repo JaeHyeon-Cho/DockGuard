@@ -443,6 +443,55 @@ final class AppState {
         }
     }
 
+    // MARK: AI 에이전트 알림 (PLAN.md 13)
+
+    /// `dockguard://buddy/<working|done|attention>`을 받는다. 친구가 꺼져 있으면 무시.
+    func handleURL(_ url: URL) {
+        guard let signal = BuddySignal(url: url) else {
+            Log.app.notice("모르는 주소 무시: \(url.scheme ?? "", privacy: .public)://\(url.host() ?? "", privacy: .public)")
+            return
+        }
+        Log.app.notice("에이전트 신호: \(signal.rawValue, privacy: .public)\(self.buddy == nil ? " (친구 꺼짐 → 무시)" : "", privacy: .public)")
+        buddy?.receive(signal)
+    }
+
+    func previewAgentSignal(_ signal: BuddySignal) {
+        buddy?.receive(signal)
+    }
+
+    static let agentHelpPage = URL(string: "https://github.com/JaeHyeon-Cho/DockGuard#ai-agent-alerts")!
+
+    /// Claude Code `~/.claude/settings.json`에 넣을 훅.
+    /// `open -g`: DockGuard를 앞으로 띄우지 않음 · 출력 없음: 대화에 섞이지 않음 · `async`: Claude가 기다리지 않음
+    /// · `|| true`: DockGuard가 없어도 Claude Code를 막지 않음 · 권한 확인은 `permission_prompt`만 (idle_prompt는 끝난 뒤 1분마다 와서 뺌)
+    static var agentHookSettings: String {
+        func command(_ signal: BuddySignal) -> String {
+            #"{ "type": "command", "command": "open -g \"\#(signal.url.absoluteString)\" >/dev/null 2>&1 || true", "async": true }"#
+        }
+        return """
+        {
+          "hooks": {
+            "UserPromptSubmit": [
+              { "hooks": [ \(command(.working)) ] }
+            ],
+            "Stop": [
+              { "hooks": [ \(command(.done)) ] }
+            ],
+            "Notification": [
+              { "matcher": "permission_prompt", "hooks": [ \(command(.attention)) ] }
+            ]
+          }
+        }
+        """
+    }
+
+    func copyAgentHookSettings() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(Self.agentHookSettings, forType: .string)
+        buddy?.announce(String(localized: "설정을 복사했어요"))
+        Log.app.notice("에이전트 훅 설정 복사")
+    }
+
     private func repositionBuddy() {
         buddy?.reposition(
             displays: displays,

@@ -55,7 +55,7 @@ nonisolated struct BuddyBrain: Sendable {
         lastKey = .distantPast
     }
 
-    /// 0.1초마다 부른다. 늘어난 키 입력·클릭 수를 넣으면 기분이나 타이핑 세기가 바뀌었는지 돌려준다.
+    /// 입력을 확인할 때마다(`BuddyController.tickInterval`) 부른다. 늘어난 키 입력·클릭 수를 넣으면 기분이나 타이핑 세기가 바뀌었는지 돌려준다.
     @discardableResult
     mutating func update(keys: Int, clicks: Int, now: Date) -> Bool {
         if keys > 0 || clicks > 0 { lastInput = now }

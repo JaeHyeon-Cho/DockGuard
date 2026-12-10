@@ -2,7 +2,14 @@ import SwiftUI
 
 @main
 struct DockGuardApp: App {
-    @State private var state = AppState()
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @State private var state: AppState
+
+    init() {
+        let state = AppState()
+        _state = State(initialValue: state)
+        AppDelegate.onOpenURL = { state.handleURL($0) }
+    }
 
     var body: some Scene {
         MenuBarExtra {
@@ -10,6 +17,15 @@ struct DockGuardApp: App {
         } label: {
             Image(nsImage: MenuBarIcon.image(state.menuBarIcon))
         }
+    }
+}
+
+/// `dockguard://` 주소를 받는다 (AI 에이전트 알림, PLAN.md 13).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static var onOpenURL: ((URL) -> Void)?
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach { Self.onOpenURL?($0) }
     }
 }
 
@@ -160,6 +176,18 @@ struct MenuContent: View {
             if state.hasCustomBuddyPosition {
                 Text("드래그해 옮긴 자리를 쓰는 중이에요")
                 Button("Dock 친구 위치 초기화") { state.resetBuddyPosition() }
+            }
+            Divider()
+            Text("미니 키보드의 키를 눌러 하나씩 켜 보세요")
+            Divider()
+            Menu("AI 에이전트 알림") {
+                Text("에이전트가 일을 마치면 친구가 알려 줘요")
+                Button("Claude Code 훅 설정 복사") { state.copyAgentHookSettings() }
+                Button("설명 보기…") { NSWorkspace.shared.open(AppState.agentHelpPage) }
+                Divider()
+                Button("미리 보기: 작업 중") { state.previewAgentSignal(.working) }
+                Button("미리 보기: 다 됐어요") { state.previewAgentSignal(.done) }
+                Button("미리 보기: 확인 필요") { state.previewAgentSignal(.attention) }
             }
         }
         .disabled(!state.buddyEnabled)

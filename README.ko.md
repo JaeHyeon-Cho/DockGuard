@@ -98,10 +98,49 @@ Dock 옆 미니 키보드 앞에 앉아서 같이 타이핑하는 작은 고양�
 - 화면이 잠기거나 꺼지면 쉬고, 다른 앱이 전체 화면이면 숨습니다.
 - 진단 정보에서 지금 타이핑 빠르기와 최고 기록을 볼 수 있습니다.
 
+### 키캡 톡톡
+
+고양이 앞 미니 키보드의 키를 클릭하면 뽁뽁이처럼 하나씩 불이 켜지고, 고양이가 그쪽 앞발로 같이 두드립니다. 10개를 다 켜면 작은 축하가 있어요. 30초 동안 안 누르면 켜진 키가 다시 꺼집니다.
+
+### AI 에이전트 알림
+
+AI 코딩 에이전트를 기다리는 동안, 일이 끝나면 친구가 알려 줍니다. 화면을 계속 확인하지 않아도 돼요.
+
+| 신호 | 친구가 하는 일 |
+|---|---|
+| `dockguard://buddy/working` | 에이전트가 일하는 동안 머리 옆에 생각 중 표시(· · ·) |
+| `dockguard://buddy/done` | 콩콩 뛰며 **다 됐어요!** — 다시 입력하거나 클릭할 때까지 말풍선이 남아 있음 |
+| `dockguard://buddy/attention` | 콩콩 뛰며 **확인해 주세요!** (권한 확인 등) |
+
+어떤 프로그램이든 `open -g "dockguard://buddy/done"`으로 보낼 수 있습니다 (`-g`는 지금 쓰는 앱을 앞에 그대로 둠). **Claude Code**는 **설정 → Dock 친구 → AI 에이전트 알림 → Claude Code 훅 설정 복사**를 누른 뒤, 복사된 `hooks`를 `~/.claude/settings.json`에 합쳐 넣으세요 (이미 있는 훅은 그대로 둡니다).
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "open -g \"dockguard://buddy/working\" >/dev/null 2>&1 || true", "async": true } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "open -g \"dockguard://buddy/done\" >/dev/null 2>&1 || true", "async": true } ] }
+    ],
+    "Notification": [
+      { "matcher": "permission_prompt", "hooks": [ { "type": "command", "command": "open -g \"dockguard://buddy/attention\" >/dev/null 2>&1 || true", "async": true } ] }
+    ]
+  }
+}
+```
+
+- `|| true`와 출력 버리기 덕분에 DockGuard가 없어도 Claude Code에는 영향이 없고, `async`라서 Claude가 기다리지 않습니다.
+- 권한 확인 알림은 확인 창이 뜨고 몇 초 뒤에 옵니다 (Claude Code가 그때 보냄).
+- 에이전트 여러 개를 함께 돌리면 마지막 신호를 따릅니다. 끝 신호가 오지 않으면 생각 중 표시는 30분 뒤 사라집니다.
+- Dock 친구가 꺼져 있으면 신호를 무시합니다. 화면이 잠긴 동안 온 신호는 돌아왔을 때 보여 줍니다. DockGuard가 꺼져 있으면 신호가 DockGuard를 실행합니다.
+- 같은 메뉴의 **미리 보기**로 하나씩 볼 수 있습니다.
+
 ## 개인정보
 
 - 이벤트 탭은 마우스 **이동과 드래그**만 받습니다. 키보드 입력과 클릭은 보지 않습니다.
 - Dock 친구는 키보드·마우스를 **몇 번** 눌렀는지(macOS가 세는 누적 횟수)만 보고, 어떤 키를 눌렀는지는 보지 않습니다. 추가 권한이 필요 없고, 튀는 글자는 정해 둔 글자입니다.
+- AI 에이전트 알림은 위의 정해 둔 주소 세 가지만 받고, 주소에 든 다른 글자는 무시하며 화면에 띄우지 않습니다.
 - 단축키는 시스템의 전역 단축키 등록(`RegisterEventHotKey`)을 써서, 그 조합이 눌렸다는 알림만 받습니다. 다른 키 입력은 보지 않습니다.
 - 네트워크는 **업데이트를 확인할 때만** 씁니다 — 메뉴에서 **업데이트 확인…**을 누르거나 **하루 한 번 자동으로 업데이트 확인**을 켰을 때, GitHub API(`api.github.com`)에 최신 릴리스를 묻는 요청 하나를 보냅니다. 보내는 정보는 일반 HTTP 요청과 앱 버전(User-Agent)뿐입니다. 둘 다 안 하면 네트워크를 전혀 쓰지 않습니다.
 - 업데이트를 내려받거나 설치하지 않습니다. 새 버전이 있으면 이 저장소의 Releases 페이지를 브라우저로 열기만 합니다.

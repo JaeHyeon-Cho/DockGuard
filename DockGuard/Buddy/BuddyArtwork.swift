@@ -51,7 +51,7 @@ private nonisolated struct BuddyPartDrawing {
         case .keyboard: keyboard(hot: nil, &ctx)
         case .hotKeys(let frame): keyboard(hot: frame, &ctx)
         case .keyLight(let left):
-            ctx.fill(Path(roundedRect: c.keyRect(row: 1, col: left ? 2 : 5), cornerRadius: 1 * c.u), with: .color(BuddyCanvas.lit))
+            ctx.fill(Path(roundedRect: c.keyRect(row: KeyPad.rows - 1, col: left ? 1 : KeyPad.cols - 2), cornerRadius: 1 * c.u), with: .color(BuddyCanvas.lit))
         case .paw(let left): character.drawPaw(left: left, in: &ctx, canvas: c)
         case .speedLines(let left): speedLines(left, &ctx)
         }
@@ -79,12 +79,12 @@ private nonisolated struct BuddyPartDrawing {
         if frame == nil {
             ctx.fill(Path(roundedRect: canvas.keyboardRect, cornerRadius: 4 * u), with: .color(BuddyCanvas.board))
         }
-        for row in 0..<3 {
-            for col in 0..<8 {
+        for row in 0..<KeyPad.rows {
+            for col in 0..<KeyPad.cols {
                 let key = canvas.keyRect(row: row, col: col)
                 if let frame {
                     // 불 들어온 키만 (보통 키보드 위에 겹침)
-                    if (row * 3 + col + frame) % 4 == 0 {
+                    if (row * 2 + col + frame) % 3 == 0 {
                         ctx.fill(Path(roundedRect: key, cornerRadius: 1 * u), with: .color(BuddyCanvas.lit))
                     }
                 } else {

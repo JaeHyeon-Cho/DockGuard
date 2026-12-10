@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 나머지 키는 빌드 설정(GENERATE_INFOPLIST_FILE)이 채운다. 여기에는 빌드 설정으로 못 넣는 것만. -->
+	<!-- dockguard://buddy/… : AI 에이전트 알림 (PLAN.md 13) -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>local.dockguard.DockGuard.buddy</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dockguard</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
