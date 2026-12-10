@@ -529,6 +529,22 @@
         }
       }
     },
+    "…냠.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…Nom."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…냠."
+          }
+        }
+      }
+    },
     "…불 난다": {
       "localizations": {
         "en": {
@@ -705,6 +721,22 @@
         }
       }
     },
+    "간식 시간?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snack time?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "간식 시간?"
+          }
+        }
+      }
+    },
     "같이 쳐 볼까요": {
       "localizations": {
         "en": {
@@ -733,6 +765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "같이 치는 중"
+          }
+        }
+      }
+    },
+    "개운하다~": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So fresh~"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개운하다~"
           }
         }
       }
@@ -769,6 +817,22 @@
         }
       }
     },
+    "건초는?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건초는?"
+          }
+        }
+      }
+    },
     "계속 쳐": {
       "localizations": {
         "en": {
@@ -781,6 +845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "계속 쳐"
+          }
+        }
+      }
+    },
+    "고마워요!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thank you!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고마워요!"
           }
         }
       }
@@ -829,6 +909,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "기니피그"
+          }
+        }
+      }
+    },
+    "깨끗하다냥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purr-fectly clean"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "깨끗하다냥"
+          }
+        }
+      }
+    },
+    "깨끗해졌다!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All clean!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "깨끗해졌다!"
           }
         }
       }
@@ -897,6 +1009,22 @@
         }
       }
     },
+    "뀨… 배고파.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wheek… hungry."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뀨… 배고파."
+          }
+        }
+      }
+    },
     "끝났어.": {
       "localizations": {
         "en": {
@@ -925,6 +1053,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "냐옹?"
+          }
+        }
+      }
+    },
+    "냠냠! 고마워요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom nom! Thanks"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "냠냠! 고마워요"
+          }
+        }
+      }
+    },
+    "냠냠! 맛있다냥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom! Meow-licious"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "냠냠! 맛있다냥"
+          }
+        }
+      }
+    },
+    "너무 배고파요…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too hungry…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "너무 배고파요…"
           }
         }
       }
@@ -1057,6 +1233,22 @@
         }
       }
     },
+    "다음 밥까지 %lld타": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld keystrokes to the next meal"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 밥까지 %lld타"
+          }
+        }
+      }
+    },
     "단축키 %@로 Dock 고정 켜기/끄기": {
       "localizations": {
         "en": {
@@ -1101,6 +1293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "동작 중"
+          }
+        }
+      }
+    },
+    "됐다.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "됐다."
           }
         }
       }
@@ -1457,6 +1665,166 @@
         }
       }
     },
+    "밥 %lld개 · 포만감 %lld/100 · 똥 %lld개": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food %1$lld · Fullness %2$lld/100 · Poop %3$lld"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥 %1$lld개 · 포만감 %2$lld/100 · 똥 %3$lld개"
+          }
+        }
+      }
+    },
+    "밥 주기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥 주기"
+          }
+        }
+      }
+    },
+    "밥 주세요…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food, please…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥 주세요…"
+          }
+        }
+      }
+    },
+    "밥.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥."
+          }
+        }
+      }
+    },
+    "밥그릇이 가득 찼어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The food bowl is full"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥그릇이 가득 찼어요"
+          }
+        }
+      }
+    },
+    "밥그릇이 비었어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bowl's empty"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥그릇이 비었어요"
+          }
+        }
+      }
+    },
+    "밥이 없다냥…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food, meow…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밥이 없다냥…"
+          }
+        }
+      }
+    },
+    "배고파요…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So hungry…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배고파요…"
+          }
+        }
+      }
+    },
+    "배고파요… 냐…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hungry… mew…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배고파요… 냐…"
+          }
+        }
+      }
+    },
+    "배고파해요! 밥그릇을 눌러 주세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's hungry! Click the bowl to feed it"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배고파해요! 밥그릇을 눌러 주세요"
+          }
+        }
+      }
+    },
     "버전을 읽을 수 없음 (%@)": {
       "localizations": {
         "en": {
@@ -1517,6 +1885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "불타오른다🔥"
+          }
+        }
+      }
+    },
+    "비었어.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비었어."
           }
         }
       }
@@ -1645,6 +2029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "쉬는 중 (Dock이 옆에 있음)"
+          }
+        }
+      }
+    },
+    "슬슬 출출하네요~": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting hungry~"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬슬 출출하네요~"
           }
         }
       }
@@ -1825,6 +2225,22 @@
         }
       }
     },
+    "여기 좀 치워 줘요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean up here?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기 좀 치워 줘요"
+          }
+        }
+      }
+    },
     "연결": {
       "localizations": {
         "en": {
@@ -1885,6 +2301,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "오른쪽"
+          }
+        }
+      }
+    },
+    "오물오물…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Munch munch…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오물오물…"
+          }
+        }
+      }
+    },
+    "온천 가고 싶다…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Need a hot spring…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온천 가고 싶다…"
           }
         }
       }
@@ -1997,6 +2445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "유자 하나 드실래요?"
+          }
+        }
+      }
+    },
+    "유자도 있으면~": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A yuzu too?~"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유자도 있으면~"
           }
         }
       }
@@ -2177,6 +2641,22 @@
         }
       }
     },
+    "천천히 기다릴게요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'll wait~"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "천천히 기다릴게요"
+          }
+        }
+      }
+    },
     "천천히 해도 돼요": {
       "localizations": {
         "en": {
@@ -2193,6 +2673,54 @@
         }
       }
     },
+    "출출.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peckish."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출출."
+          }
+        }
+      }
+    },
+    "출출하다냥…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peckish, meow…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출출하다냥…"
+          }
+        }
+      }
+    },
+    "출출한데…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting peckish…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출출한데…"
+          }
+        }
+      }
+    },
     "취소": {
       "localizations": {
         "en": {
@@ -2205,6 +2733,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "취소"
+          }
+        }
+      }
+    },
+    "츄르는 없어요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any treats?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "츄르는 없어요?"
+          }
+        }
+      }
+    },
+    "치워 주라냥…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean it, meow…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "치워 주라냥…"
+          }
+        }
+      }
+    },
+    "치워.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean it."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "치워."
           }
         }
       }
@@ -2305,6 +2881,22 @@
         }
       }
     },
+    "키우기 (밥·똥)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raise It (Food & Poop)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키우기 (밥·똥)"
+          }
+        }
+      }
+    },
     "타닥타닥": {
       "localizations": {
         "en": {
@@ -2353,6 +2945,22 @@
         }
       }
     },
+    "타이핑하면 밥이 쌓여요. 밥그릇을 눌러 먹이고, 똥은 눌러 치워 주세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing earns food. Click the bowl to feed it, and click poop to clean it up"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타이핑하면 밥이 쌓여요. 밥그릇을 눌러 먹이고, 똥은 눌러 치워 주세요"
+          }
+        }
+      }
+    },
     "탭 재활성화 %lld · 탭 재생성 %lld": {
       "localizations": {
         "en": {
@@ -2397,6 +3005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "투명도"
+          }
+        }
+      }
+    },
+    "풀 한 포기만…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just some grass…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "풀 한 포기만…"
           }
         }
       }
@@ -2493,6 +3117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "훅 설정 복사 (직접 넣기)"
+          }
+        }
+      }
+    },
+    "힘이 안 나요…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No energy…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "힘이 안 나요…"
           }
         }
       }

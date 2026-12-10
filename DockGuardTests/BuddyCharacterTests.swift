@@ -46,6 +46,14 @@ struct BuddyCharacterTests {
     }
 
     @Test(arguments: BuddyCharacters.all.map(\.id))
+    func 모든_펫은_키우기_말이_있음(id: String) {
+        let c = BuddyCharacters.character(id: id)
+        for e in BuddyNurtureEvent.allCases {
+            #expect(!c.nurtureLines(e).isEmpty, "\(id): \(e) 말이 없음")
+        }
+    }
+
+    @Test(arguments: BuddyCharacters.all.map(\.id))
     func 치수는_캔버스_안(id: String) {
         let g = BuddyCharacters.character(id: id).geometry
         #expect(g.pawX > 0 && g.pawX < 48)

@@ -89,6 +89,12 @@ nonisolated struct CapybaraBuddy: BuddyCharacter {
             case .surprised:
                 ctx.fill(Path(ellipseIn: CGRect(x: ex - 2.8 * u, y: eyeY - 2.8 * u, width: 5.6 * u, height: 5.6 * u)), with: .color(Self.line))
                 ctx.fill(Path(ellipseIn: CGRect(x: ex - 1.5 * u, y: eyeY - 1.8 * u, width: 1.6 * u, height: 1.6 * u)), with: .color(.white))
+            case .hungry:
+                ctx.fill(Path(ellipseIn: CGRect(x: ex - 1.9 * u, y: eyeY - 0.8 * u, width: 3.8 * u, height: 2.8 * u)), with: .color(Self.line))
+                var brow = Path()
+                brow.move(to: CGPoint(x: ex + side * 3.5 * u, y: eyeY - 3 * u))
+                brow.addLine(to: CGPoint(x: ex - side * 2.5 * u, y: eyeY - 5.5 * u))
+                ctx.stroke(brow, with: .color(Self.line), style: StrokeStyle(lineWidth: 1.4 * u, lineCap: .round))
             }
         }
         // 볼: 폭발일 때만 빨갛게
@@ -109,6 +115,8 @@ nonisolated struct CapybaraBuddy: BuddyCharacter {
             ctx.stroke(m, with: .color(Self.line), style: StrokeStyle(lineWidth: 1.4 * u, lineCap: .round))
         case .sleepy:
             break
+        case .hungry:
+            CatBuddy.hungryMouth(&ctx, at: CGPoint(x: W / 2, y: mouthY + 0.5 * u), u: u * 0.8, ink: Self.line)
         case .normal, .blink, .focused:
             var m = Path()
             m.move(to: CGPoint(x: W / 2 - 1.8 * u, y: mouthY + 1.4 * u))
@@ -138,6 +146,17 @@ nonisolated struct CapybaraBuddy: BuddyCharacter {
         let rect = CGRect(x: p.x - 6.5 * u, y: p.y - 4.5 * u, width: 13 * u, height: 9 * u)
         ctx.fill(Path(ellipseIn: rect), with: .color(Self.fur1))
         ctx.stroke(Path(ellipseIn: rect), with: .color(Self.fur2), lineWidth: 1 * u)   // 고양이처럼 털색 테두리
+    }
+
+    func nurtureLines(_ event: BuddyNurtureEvent) -> [String] {
+        switch event {
+        case .fed: [String(localized: "오물오물…"), String(localized: "유자도 있으면~")]
+        case .cleaned: [String(localized: "개운하다~")]
+        case .noFood: [String(localized: "천천히 기다릴게요")]
+        case .peckish: [String(localized: "슬슬 출출하네요~")]
+        case .starving: [String(localized: "너무 배고파요…"), String(localized: "풀 한 포기만…")]
+        case .messy: [String(localized: "온천 가고 싶다…")]
+        }
     }
 
     func lines(mood: BuddyMood, heat: BuddyHeat) -> [String] {

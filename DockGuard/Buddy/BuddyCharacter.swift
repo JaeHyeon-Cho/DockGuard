@@ -26,6 +26,8 @@ nonisolated protocol BuddyCharacter: Sendable {
     func agentLine(_ signal: BuddySignal) -> String?
     /// 키캡 뽁뽁이를 다 눌렀을 때 한마디. 기본 문구가 있다.
     var keyPadCompletedLine: String { get }
+    /// 키우기(밥·똥·배고픔) 한마디 후보 (PLAN.md 18, 비어 있으면 안 됨). 기본 문구가 있다.
+    func nurtureLines(_ event: BuddyNurtureEvent) -> [String]
 }
 
 nonisolated extension BuddyCharacter {
@@ -38,6 +40,17 @@ nonisolated extension BuddyCharacter {
     }
 
     var keyPadCompletedLine: String { String(localized: "다 눌렀다! 🎉") }
+
+    func nurtureLines(_ event: BuddyNurtureEvent) -> [String] {
+        switch event {
+        case .fed: [String(localized: "냠냠! 고마워요")]
+        case .cleaned: [String(localized: "깨끗해졌다!")]
+        case .noFood: [String(localized: "밥그릇이 비었어요")]
+        case .peckish: [String(localized: "출출한데…")]
+        case .starving: [String(localized: "배고파요…"), String(localized: "밥 주세요…")]
+        case .messy: [String(localized: "여기 좀 치워 줘요")]
+        }
+    }
 }
 
 /// 펫 체형에 따른 치수 (96pt 캔버스 기준 단위)

@@ -170,6 +170,24 @@ struct MenuContent: View {
                 Button("Dock 친구 위치 초기화") { state.resetBuddyPosition() }
             }
             Divider()
+            Toggle("키우기 (밥·똥)", isOn: $state.buddyNurture)
+            if state.buddyNurture {
+                if let n = state.nurtureStatus {
+                    if n.hunger == .starving {
+                        Text("배고파해요! 밥그릇을 눌러 주세요")
+                    }
+                    Text("밥 \(n.meals)개 · 포만감 \(Int(n.fullness.rounded(.up)))/100 · 똥 \(n.poops)개")
+                    if n.tokensToNextMeal > 0 {
+                        Text("다음 밥까지 \(n.tokensToNextMeal)타")
+                    } else {
+                        Text("밥그릇이 가득 찼어요")
+                    }
+                    Button("밥 주기") { state.feedBuddy() }
+                        .disabled(n.meals == 0)
+                }
+                Text("타이핑하면 밥이 쌓여요. 밥그릇을 눌러 먹이고, 똥은 눌러 치워 주세요")
+            }
+            Divider()
             Text("미니 키보드의 키를 눌러 하나씩 켜 보세요")
             Divider()
             Menu("AI 에이전트 알림") {

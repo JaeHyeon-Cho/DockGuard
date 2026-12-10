@@ -70,6 +70,23 @@ final class AppState {
     }
     /// 친구 창. 켰을 때만 만든다.
     private var buddy: BuddyController?
+
+    /// Dock 친구 키우기: 타이핑으로 밥을 모아 먹이고, 똥을 치우고, 굶기면 배고파함 (기본 꺼짐, PLAN.md 18)
+    var buddyNurture: Bool {
+        didSet {
+            guard loaded, buddyNurture != oldValue else { return }
+            defaults.set(buddyNurture, forKey: Keys.buddyNurture)
+            buddy?.setNurture(enabled: buddyNurture)
+            repositionBuddy()
+        }
+    }
+    /// 메뉴에 보일 키우기 상태 (친구가 켜져 있을 때만)
+    private(set) var nurtureStatus: BuddyNurture?
+
+    /// 메뉴의 "밥 주기"
+    func feedBuddy() {
+        buddy?.feed()
+    }
     enum BuddySize: String, CaseIterable, Identifiable {
         case small, medium, large
         var id: String { rawValue }
@@ -257,6 +274,7 @@ final class AppState {
         static let buddyOpacity = "buddyOpacity"
         static let buddyCorner = "buddyCorner"
         static let buddyCharacter = "buddyCharacter"
+        static let buddyNurture = "buddyNurture"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -273,12 +291,13 @@ final class AppState {
     /// - Parameter defaults: 설정 저장소. 테스트에서는 임시 저장소를 넣는다.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false, Keys.buddyEnabled: false, Keys.buddyOpacity: 1.0])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false, Keys.buddyEnabled: false, Keys.buddyOpacity: 1.0, Keys.buddyNurture: false])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
         buddyEnabled = defaults.bool(forKey: Keys.buddyEnabled)
+        buddyNurture = defaults.bool(forKey: Keys.buddyNurture)
         buddyPositions = defaults.dictionary(forKey: Keys.buddyPositions) as? [String: [Double]] ?? [:]
         buddySize = defaults.string(forKey: Keys.buddySize).flatMap(BuddySize.init(rawValue:)) ?? .medium
         buddyOpacity = min(max(defaults.double(forKey: Keys.buddyOpacity), 0.2), 1)
@@ -402,6 +421,11 @@ final class AppState {
             if buddy == nil {
                 let controller = BuddyController()
                 controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
+                controller.onNurtureChanged = { [weak self] n in
+                    guard let self, self.nurtureStatus != n else { return }
+                    self.nurtureStatus = n
+                }
+                controller.setNurture(enabled: buddyNurture)
                 controller.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
                 controller.setCharacter(BuddyCharacters.character(id: buddyCharacterID))
                 buddy = controller
@@ -411,6 +435,7 @@ final class AppState {
         } else {
             buddy?.hide()
             buddy = nil   // 꺼져 있을 때는 아무것도 남기지 않는다
+            nurtureStatus = nil
         }
     }
 
