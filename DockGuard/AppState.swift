@@ -544,13 +544,15 @@ final class AppState {
         tickCount += 1
         if tickCount % 4 == 0 {  // 2초마다 (시스템 설정에서 바꿨을 수 있음)
             refreshDockLocation()
-            repositionBuddy()   // Dock이 커지거나 옮겨졌을 수 있음
             let orientation = DockSettings.orientation()
             if orientation != dockOrientation {
                 dockOrientation = orientation
                 Log.app.notice("Dock 위치 \(orientation.rawValue, privacy: .public) → 막기 \(orientation.movesBetweenDisplays ? "필요" : "쉼", privacy: .public)")
                 if orientation.movesBetweenDisplays { scheduleAutoMove(reason: "Dock이 아래로 돌아옴") }
             }
+            // Dock 방향을 먼저 반영한 뒤 자리를 잡는다 (Dock이 커지거나 옮겨졌을 수 있음)
+            repositionBuddy()
+            buddy?.checkFullScreen()
         }
 
         // 탭은 "권한 있음 + 막기 켜짐 + Dock이 아래"일 때만 돈다. 아니면 마우스 이동을 아예 받지 않는다.

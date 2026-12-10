@@ -98,4 +98,23 @@ struct BuddyPlacementTests {
     @Test func 화면이_없으면_nil() {
         #expect(BuddyPlacement.fitted(CGRect(x: 0, y: 0, width: 96, height: 96), into: []) == nil)
     }
+
+    // MARK: - 전체 화면 감지
+
+    @Test func 전체_화면_판단() {
+        typealias W = FullScreenDetector.Window
+        let builtinCG = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+        let me: pid_t = 100
+        let full = W(bounds: builtinCG, layer: 0, alpha: 1, pid: 200)
+        let zoomed = W(bounds: CGRect(x: 0, y: 33, width: 1728, height: 1029), layer: 0, alpha: 1, pid: 200)  // 크게 키운 창
+        let dockLayer = W(bounds: builtinCG, layer: 20, alpha: 1, pid: 300)                                   // Dock 레벨 창
+        let mine = W(bounds: builtinCG, layer: 0, alpha: 1, pid: me)
+        let invisible = W(bounds: builtinCG, layer: 0, alpha: 0, pid: 200)
+        let otherScreen = W(bounds: CGRect(x: 902, y: -1440, width: 2560, height: 1440), layer: 0, alpha: 1, pid: 200)
+
+        #expect(FullScreenDetector.isFullScreen([full], on: builtinCG, ownPID: me))
+        #expect(!FullScreenDetector.isFullScreen([zoomed, dockLayer, mine, invisible, otherScreen], on: builtinCG, ownPID: me))
+        #expect(FullScreenDetector.isFullScreen([otherScreen], on: otherScreen.bounds, ownPID: me))
+        #expect(!FullScreenDetector.isFullScreen([], on: builtinCG, ownPID: me))
+    }
 }

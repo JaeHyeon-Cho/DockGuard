@@ -34,6 +34,12 @@ final class BuddyController {
     /// 사용자가 드래그해서 놓은 자리 (Cocoa 좌표의 왼쪽 아래 점). 받은 쪽이 저장한다.
     var onMoved: ((CGPoint) -> Void)?
 
+    /// 쉬는 이유. 하나라도 있으면 입력 확인·움직임을 멈추고, 전체 화면이면 숨기기까지 한다.
+    enum PauseReason: String { case locked, screensAsleep, systemAsleep, fullScreen }
+    private(set) var pauseReasons: Set<PauseReason> = []
+    var isPaused: Bool { !pauseReasons.isEmpty }
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+
     /// 마지막으로 계산한 자리와 Dock 막대 (진단 정보용)
     private(set) var lastFrame: CGRect?
     private(set) var lastDockBar: CGRect?
@@ -52,10 +58,11 @@ final class BuddyController {
         brain = BuddyBrain(now: Date())
         activity = ActivityMonitor()
         view.apply(mood: brain.mood, heat: brain.heat)
+        pauseReasons = []
         panel.orderFrontRegardless()
-        timer = Timer.scheduledTimer(withTimeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
-        }
+        startTimer()
+        observeSystem()
+        checkFullScreen()
         Log.app.notice("Dock 친구 보임")
     }
 
@@ -76,6 +83,8 @@ final class BuddyController {
         guard let panel else { return }
         timer?.invalidate()
         timer = nil
+        for (center, token) in observers { center.removeObserver(token) }
+        observers = []
         panel.orderOut(nil)
         panel.contentView = nil
         self.panel = nil
@@ -111,6 +120,72 @@ final class BuddyController {
         lastFrame = frame
         panel.setFrame(frame, display: true)
         Log.app.notice("Dock 친구 자리: \(String(describing: frame), privacy: .public) · Dock 막대: \(dockBar.map { String(describing: $0) } ?? "모름", privacy: .public)")
+    }
+
+    private func startTimer() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    // MARK: 쉬기 (화면 잠금·화면 꺼짐·잠자기·전체 화면)
+
+    private func observeSystem() {
+        let ws = NSWorkspace.shared.notificationCenter
+        let distributed = DistributedNotificationCenter.default()
+        func on(_ center: NotificationCenter, _ name: Notification.Name, _ action: @escaping @MainActor (BuddyController) -> Void) {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { action(self) } }
+            }
+            observers.append((center, token))
+        }
+        on(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.setPaused(.locked, true) }
+        on(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.setPaused(.locked, false) }
+        on(ws, NSWorkspace.screensDidSleepNotification) { $0.setPaused(.screensAsleep, true) }
+        on(ws, NSWorkspace.screensDidWakeNotification) { $0.setPaused(.screensAsleep, false) }
+        on(ws, NSWorkspace.willSleepNotification) { $0.setPaused(.systemAsleep, true) }
+        on(ws, NSWorkspace.didWakeNotification) { $0.setPaused(.systemAsleep, false) }
+        // 전체 화면은 앱·Space가 바뀔 때 바로, 그리고 AppState가 2초마다 checkFullScreen()으로 확인
+        on(ws, NSWorkspace.activeSpaceDidChangeNotification) { $0.checkFullScreen() }
+        on(ws, NSWorkspace.didActivateApplicationNotification) { $0.checkFullScreen() }
+    }
+
+    /// 친구가 있는 화면에 다른 앱이 전체 화면으로 떠 있으면 숨기고 쉰다.
+    func checkFullScreen() {
+        guard let panel, !isDragging else { return }
+        let center = CGPoint(x: panel.frame.midX, y: panel.frame.midY)
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.main,
+              let id = screenNumber(screen)
+        else { return }
+        let full = FullScreenDetector.isFullScreen(FullScreenDetector.currentWindows(), on: CGDisplayBounds(id),
+                                                   ownPID: ProcessInfo.processInfo.processIdentifier)
+        setPaused(.fullScreen, full)
+    }
+
+    private func setPaused(_ reason: PauseReason, _ on: Bool) {
+        guard let panel else { return }
+        let wasPaused = isPaused, wasHidden = pauseReasons.contains(.fullScreen)
+        if on { pauseReasons.insert(reason) } else { pauseReasons.remove(reason) }
+
+        let hidden = pauseReasons.contains(.fullScreen)
+        if hidden != wasHidden {
+            if hidden { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+        }
+        guard isPaused != wasPaused else { return }
+        if isPaused {
+            timer?.invalidate()
+            timer = nil
+            view?.pauseAnimations()
+        } else {
+            // 쉬는 동안 쌓인 입력 횟수는 반응하지 않게 새로 센다
+            activity = ActivityMonitor()
+            brain = BuddyBrain(now: Date())
+            view?.resumeAnimations()
+            view?.apply(mood: brain.mood, heat: brain.heat)
+            startTimer()
+        }
+        Log.app.notice("Dock 친구 \(self.isPaused ? "쉼" : "다시 움직임", privacy: .public) (\(self.pauseReasons.map(\.rawValue).sorted().joined(separator: ","), privacy: .public))")
     }
 
     private func tick() {
@@ -402,6 +477,23 @@ private final class BuddyLayerView: NSView {
         group.duration = heat == .blazing ? 0.5 : 0.7
         group.timingFunction = CAMediaTimingFunction(name: .easeOut)
         spark.add(group, forKey: "spark")
+    }
+
+    /// 모든 움직임을 그 자리에서 멈춘다 (Core Animation 시간을 멈춤).
+    func pauseAnimations() {
+        guard let root = layer, root.speed != 0 else { return }
+        let now = root.convertTime(CACurrentMediaTime(), from: nil)
+        root.speed = 0
+        root.timeOffset = now
+    }
+
+    func resumeAnimations() {
+        guard let root = layer, root.speed == 0 else { return }
+        let paused = root.timeOffset
+        root.speed = 1
+        root.timeOffset = 0
+        root.beginTime = 0
+        root.beginTime = root.convertTime(CACurrentMediaTime(), from: nil) - paused
     }
 
     /// 머리 위에 말풍선을 잠깐 띄운다 (약 2초).
