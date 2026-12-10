@@ -607,6 +607,8 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 - 말투는 무뚝뚝하고 짧게: "뀨.", "물 마셔", "털이 곤두섰다", "끝났어.", "다 켰네." 등 (한·영).
 - id `guineapig`, 이름 "기니피그". `BuddyCharacters.all` 세 번째.
 
+**배포 준비** (2026-12-10) — 버전 0.8(빌드 9)로 올림 (펫 종류 메뉴에 새 선택지 → 부 버전). 사용자가 배포를 요청. Sparkle로 나가는 첫 업데이트(0.7 → 0.8).
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079

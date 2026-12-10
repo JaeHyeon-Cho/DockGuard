@@ -139,3 +139,4 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 | 0.5 | 6 | `v0.5` | 개인 | Dock 친구: 키캡 톡톡, AI 에이전트 알림(`dockguard://`), 타이핑에 앞발 맞추기, 펫 선택 구조 |
 | 0.6 | 7 | `v0.6` | 개인 | Dock 친구: Claude Code 한 번에 연결, 카피바라, 키 누른 순간에 앞발(입력 모니터링), 고양이 귀 고침 |
 | 0.7 | 8 | `v0.7` | 개인 | Sparkle 자동 업데이트(설치하고 다시 열기). 첫 Sparkle 버전이라 이전 버전에서는 한 번 직접 받음 |
+| 0.8 | 9 | (배포 중) | 개인 | Dock 친구: 세 번째 펫 기니피그(연필 손그림). Sparkle로 나가는 첫 업데이트 |
