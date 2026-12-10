@@ -609,6 +609,9 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **배포 준비** (2026-12-10) — 버전 0.8(빌드 9)로 올림 (펫 종류 메뉴에 새 선택지 → 부 버전). 사용자가 배포를 요청. Sparkle로 나가는 첫 업데이트(0.7 → 0.8).
 
+✅ **배포** (2026-12-10) — PR #7 CI 두 개 통과 → `main`에 합침(`35da796`) → `main`에서 처음부터 테스트 94개·Release 빌드(개인 팀 서명, Hardened Runtime, get-task-allow 없음, Universal, 0.8 빌드 9) → `v0.8` Release: `DockGuard-0.8.zip`(SHA-256 `15ccbeb4…fcc7`), 체크섬, `DockGuard-0.8-update.zip`(서명 검증 OK), `appcast.xml` → 내려받은 zip 체크섬 일치, 태그 = `main`, API latest = v0.8, 실제 appcast = 빌드 9.
+- ✅ **실제 Sparkle 업데이트 확인** (사용자가 버튼 누름): GitHub에서 받은 정식 0.7을 설치 → 업데이트 확인 → 설치 → 약 5초 만에 0.8(빌드 9)로 다시 열림. 시험용 주소 없이 실제 `releases/latest/download/appcast.xml` 사용. 서명 유효, 손쉬운 사용 권한 "허용됨" 유지, 키 입력 탭 다시 켜짐, 격리 표시 없음.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
