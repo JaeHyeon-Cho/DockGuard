@@ -7,53 +7,29 @@ import Testing
 struct BuddyFidgetTests {
     let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
 
-    // MARK: 키 찾기
+    // MARK: 뽁뽁이 (자리 수는 물건마다)
 
-    @Test(arguments: [CGSize(width: 96, height: 96), CGSize(width: 72, height: 72), CGSize(width: 124.8, height: 124.8)])
-    func 키_가운데를_누르면_그_키(size: CGSize) {
-        let c = BuddyCanvas(size: size)
-        for row in 0..<KeyPad.rows {
-            for col in 0..<KeyPad.cols {
-                let r = c.keyRect(row: row, col: col)
-                let hit = c.key(at: CGPoint(x: r.midX, y: r.midY))
-                #expect(hit?.row == row && hit?.col == col)
-            }
-        }
-    }
-
-    @Test func 키_사이_틈과_가장자리도_가까운_키로_키보드_밖은_nil() {
-        let c = BuddyCanvas(size: CGSize(width: 96, height: 96))
-        let kb = c.keyboardRect
-        #expect(c.key(at: CGPoint(x: kb.minX + 0.5, y: kb.minY + 0.5))! == (0, 0))
-        #expect(c.key(at: CGPoint(x: kb.maxX - 0.5, y: kb.maxY - 0.5))! == (KeyPad.rows - 1, KeyPad.cols - 1))
-        // 첫 두 키 사이 틈
-        let a = c.keyRect(row: 1, col: 0), b = c.keyRect(row: 1, col: 1)
-        #expect(c.key(at: CGPoint(x: (a.maxX + b.minX) / 2, y: a.midY)) != nil)
-        #expect(c.key(at: CGPoint(x: 48, y: kb.minY - 1)) == nil)   // 머리·앞발 쪽
-        #expect(c.key(at: CGPoint(x: 2, y: kb.midY)) == nil)
-    }
-
-    // MARK: 뽁뽁이
-
-    @Test func 키를_하나씩_켜고_같은_키는_세지_않음() {
-        var pad = KeyPad()
-        let r1 = pad.press(row: 0, col: 0, now: t0)
+    @Test func 자리를_하나씩_켜고_같은_자리는_세지_않음() {
+        var pad = KeyPad(count: 10)
+        let r1 = pad.press(0, now: t0)
         #expect(r1 == .popped(count: 1))
-        let r2 = pad.press(row: 0, col: 0, now: t0)
+        let r2 = pad.press(0, now: t0)
         #expect(r2 == .again)
-        let r3 = pad.press(row: 1, col: 4, now: t0)
+        let r3 = pad.press(9, now: t0)
         #expect(r3 == .popped(count: 2))
-        #expect(pad.popped == [0, KeyPad.keyCount - 1])
+        #expect(pad.popped == [0, 9])
+        let r4 = pad.press(10, now: t0)   // 없는 자리
+        #expect(r4 == .again)
     }
 
-    @Test func 다_켜면_축하하고_처음부터() {
-        var pad = KeyPad()
-        var results: [KeyPad.Press] = []
-        for row in 0..<KeyPad.rows { for col in 0..<KeyPad.cols { results.append(pad.press(row: row, col: col, now: t0)) } }
+    @Test(arguments: [4, 10])
+    func 다_켜면_축하하고_처음부터(count: Int) {
+        var pad = KeyPad(count: count)
+        let results = (0..<count).map { pad.press($0, now: t0) }
         #expect(results.last == .completed)
         #expect(results.dropLast().allSatisfy { if case .popped = $0 { true } else { false } })
         #expect(pad.popped.isEmpty)
-        let r4 = pad.press(row: 0, col: 0, now: t0)
+        let r4 = pad.press(0, now: t0)
         #expect(r4 == .popped(count: 1))
     }
 
@@ -61,7 +37,7 @@ struct BuddyFidgetTests {
         var pad = KeyPad()
         let r5 = pad.expireIfIdle(now: t0)
         #expect(!r5)   // 켜진 게 없으면 할 일 없음
-        _ = pad.press(row: 1, col: 1, now: t0)
+        _ = pad.press(6, now: t0)
         let r6 = pad.expireIfIdle(now: t0 + KeyPad.resetAfter - 1)
         #expect(!r6)
         let r7 = pad.expireIfIdle(now: t0 + KeyPad.resetAfter)

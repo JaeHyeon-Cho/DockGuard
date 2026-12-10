@@ -95,13 +95,15 @@ An optional little cat that sits next to the Dock on a tiny keyboard and types a
 
 - Drag it anywhere; the spot is remembered for each combination of displays. **Reset Dock Buddy Position** puts it back next to the Dock.
 - **Settings → Dock Buddy**: character (a cat, a capybara with a yuzu on its head 🍊, or a scruffy pencil-sketch guinea pig ✏️), size, opacity, and which side of the Dock it sits on.
+- **Settings → Dock Buddy → Tapping On**: what your buddy taps on — the mini keyboard, piano keys 🎹, drums 🥁, or a tatami mat (dust puffs up!). Any buddy works with any of them.
+- **Right-click your buddy** for quick settings: character, what it taps on, size, Raise It, Feed, and Hide.
 - **Settings → Dock Buddy → Raise It (Food & Poop)** (off by default): typing earns food (one meal every 1,500 keystrokes). Click the bowl to feed your buddy and click poop to clean it up. Leave it hungry and it looks hungry and types weakly until you feed it. Hunger only drops while you're at the Mac.
 - It pauses while the screen is locked or asleep and hides while another app is in full screen.
 - Diagnostics shows your current and best typing speed.
 
 ### Key popping
 
-Click the keys of the cat's mini keyboard to light them up one by one, like popping bubble wrap — the cat taps along with the paw on that side. Light all 10 to get a little celebration. Lit keys go dark again after 30 seconds without a click.
+Click the keys of the mini keyboard (or the piano keys, drums or tatami) to light them up one by one, like popping bubble wrap — your buddy taps along with the paw on that side. Light them all to get a little celebration. Lit spots go dark again after 30 seconds without a click.
 
 ### AI agent alerts
 

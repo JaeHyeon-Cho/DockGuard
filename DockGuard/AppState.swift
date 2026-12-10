@@ -126,6 +126,16 @@ final class AppState {
         }
     }
 
+    /// 설정 ▸ Dock 친구 ▸ 두드릴 것 (키보드·피아노·드럼·다다미). 물건 ID로 저장하고, 없는 ID면 키보드.
+    var buddyPropID: String {
+        didSet {
+            guard loaded, buddyPropID != oldValue else { return }
+            defaults.set(buddyPropID, forKey: Keys.buddyProp)
+            guard !isTestHost else { return }
+            buddy?.setProp(BuddyProps.prop(id: buddyPropID))
+        }
+    }
+
     /// 설정 ▸ Dock 친구 ▸ 자리 (Dock 오른쪽·왼쪽)
     var buddyCorner: BuddyCorner {
         didSet {
@@ -274,6 +284,7 @@ final class AppState {
         static let buddyOpacity = "buddyOpacity"
         static let buddyCorner = "buddyCorner"
         static let buddyCharacter = "buddyCharacter"
+        static let buddyProp = "buddyProp"
         static let buddyNurture = "buddyNurture"
         static let appleLanguages = "AppleLanguages"
     }
@@ -304,6 +315,7 @@ final class AppState {
         buddyCorner = defaults.string(forKey: Keys.buddyCorner).flatMap(BuddyCorner.init(rawValue:)) ?? .right
         // 없는 펫(지웠거나 더 새 버전에서 저장)이면 기본 펫으로
         buddyCharacterID = BuddyCharacters.character(id: defaults.string(forKey: Keys.buddyCharacter)).id
+        buddyPropID = BuddyProps.prop(id: defaults.string(forKey: Keys.buddyProp)).id
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -428,6 +440,8 @@ final class AppState {
                 controller.setNurture(enabled: buddyNurture)
                 controller.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
                 controller.setCharacter(BuddyCharacters.character(id: buddyCharacterID))
+                controller.setProp(BuddyProps.prop(id: buddyPropID))
+                controller.contextMenu = { [weak self] in self?.buddyContextMenu() }
                 buddy = controller
             }
             buddy?.show()

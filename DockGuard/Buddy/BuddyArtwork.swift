@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// 부품마다 **캔버스 전체 크기의 투명 이미지**로 한 번씩만 그리고(`ImageRenderer`),
 /// 화면에서는 부품 레이어를 겹쳐 Core Animation으로 움직인다 (PLAN.md 11.3, 11.4 실험 4).
-/// 머리·앞발은 펫(`BuddyCharacter`)이 그리고, 키보드·불꽃 같은 소품은 모든 펫이 함께 쓴다.
+/// 머리·앞발은 펫(`BuddyCharacter`)이, 두드리는 물건은 `BuddyProp`이 그리고, 불꽃·속도선은 모두 함께 쓴다.
 
 /// 머리 표정
 nonisolated enum BuddyFace: String, Sendable, CaseIterable {
@@ -18,12 +18,15 @@ nonisolated enum BuddyPart: Hashable, Sendable {
     /// 등 뒤 불꽃 (폭발 단계). 두 장을 번갈아 보여 일렁이게
     case flames(frame: Int)
     case head(BuddyFace)
-    case keyboard
-    /// 폭발 단계에서 여기저기 불이 들어온 키보드 (두 장)
-    case hotKeys(frame: Int)
-    /// 누른 키 불빛 (왼발·오른발 자리)
-    case keyLight(left: Bool)
-    /// 앞발 (키보드에 닿은 위치로 그림. 들 때는 레이어를 위로 옮김)
+    /// 두드리는 물건 (`BuddyProp`)
+    case prop
+    /// 폭발 단계에서 물건 위에 겹치는 그림 (두 장)
+    case propHot(frame: Int)
+    /// 한 번 칠 때 그 앞발 아래 번쩍임 (키 불빛, 북 울림, 먼지)
+    case propHit(left: Bool)
+    /// 클릭해서 켜진 자리 하나
+    case padLit(Int)
+    /// 앞발 (물건에 닿은 위치로 그림. 들 때는 레이어를 위로 옮김)
     case paw(left: Bool)
     /// 빠름 이상에서 든 발 옆 속도선
     case speedLines(left: Bool)
@@ -32,28 +35,30 @@ nonisolated enum BuddyPart: Hashable, Sendable {
 struct BuddyArtwork: View {
     var part: BuddyPart
     var character: any BuddyCharacter = BuddyCharacters.defaultCharacter
+    var prop: any BuddyProp = BuddyProps.defaultProp
 
     var body: some View {
         Canvas { ctx, size in
-            BuddyPartDrawing(canvas: BuddyCanvas(size: size), character: character).draw(part, in: &ctx)
+            BuddyPartDrawing(canvas: BuddyCanvas(size: size), character: character, prop: prop).draw(part, in: &ctx)
         }
     }
 }
 
-/// 부품 그리기: 머리·앞발은 펫이, 나머지(불꽃·키보드·키 불빛·속도선)는 모든 펫이 함께 쓰는 그림.
+/// 부품 그리기: 머리·앞발은 펫이, 물건·번쩍임은 물건이, 불꽃·속도선은 모두가 함께 쓰는 그림.
 private nonisolated struct BuddyPartDrawing {
     let canvas: BuddyCanvas
     let character: any BuddyCharacter
+    let prop: any BuddyProp
 
     func draw(_ part: BuddyPart, in ctx: inout GraphicsContext) {
         let c = canvas
         switch part {
         case .flames(let frame): flames(frame, &ctx)
         case .head(let face): character.drawHead(face, in: &ctx, canvas: c)
-        case .keyboard: keyboard(hot: nil, &ctx)
-        case .hotKeys(let frame): keyboard(hot: frame, &ctx)
-        case .keyLight(let left):
-            ctx.fill(Path(roundedRect: c.keyRect(row: KeyPad.rows - 1, col: left ? 1 : KeyPad.cols - 2), cornerRadius: 1 * c.u), with: .color(BuddyCanvas.lit))
+        case .prop: prop.draw(in: &ctx, canvas: c)
+        case .propHot(let frame): prop.drawHot(frame: frame, in: &ctx, canvas: c)
+        case .propHit(let left): prop.drawHit(left: left, in: &ctx, canvas: c)
+        case .padLit(let i): prop.drawPadLit(i, in: &ctx, canvas: c)
         case .paw(let left): character.drawPaw(left: left, in: &ctx, canvas: c)
         case .speedLines(let left): speedLines(left, &ctx)
         }
@@ -73,26 +78,6 @@ private nonisolated struct BuddyPartDrawing {
                            control: CGPoint(x: base.x + w, y: base.y - h * 0.5))
             ctx.fill(p, with: .linearGradient(Gradient(colors: [Color.yellow, BuddyCanvas.hot, Color.red.opacity(0)]),
                                              startPoint: base, endPoint: CGPoint(x: base.x, y: base.y - h)))
-        }
-    }
-
-    private func keyboard(hot frame: Int?, _ ctx: inout GraphicsContext) {
-        let u = canvas.u
-        if frame == nil {
-            ctx.fill(Path(roundedRect: canvas.keyboardRect, cornerRadius: 4 * u), with: .color(BuddyCanvas.board))
-        }
-        for row in 0..<KeyPad.rows {
-            for col in 0..<KeyPad.cols {
-                let key = canvas.keyRect(row: row, col: col)
-                if let frame {
-                    // 불 들어온 키만 (보통 키보드 위에 겹침)
-                    if (row * 2 + col + frame) % 3 == 0 {
-                        ctx.fill(Path(roundedRect: key, cornerRadius: 1 * u), with: .color(BuddyCanvas.lit))
-                    }
-                } else {
-                    ctx.fill(Path(roundedRect: key, cornerRadius: 1 * u), with: .color(BuddyCanvas.keycap.opacity(0.85)))
-                }
-            }
         }
     }
 

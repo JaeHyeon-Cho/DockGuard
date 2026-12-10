@@ -155,6 +155,9 @@ struct MenuContent: View {
                     ForEach(BuddyCharacters.all, id: \.id) { Text(verbatim: $0.name).tag($0.id) }
                 }
             }
+            Picker("두드릴 것", selection: $state.buddyPropID) {
+                ForEach(BuddyProps.all, id: \.id) { Text(verbatim: $0.name).tag($0.id) }
+            }
             Picker("크기", selection: $state.buddySize) {
                 ForEach(AppState.BuddySize.allCases) { Text(verbatim: $0.label).tag($0) }
             }
@@ -188,7 +191,8 @@ struct MenuContent: View {
                 Text("타이핑하면 밥이 쌓여요. 밥그릇을 눌러 먹이고, 똥은 눌러 치워 주세요")
             }
             Divider()
-            Text("미니 키보드의 키를 눌러 하나씩 켜 보세요")
+            Text("친구가 두드리는 물건을 눌러 하나씩 켜 보세요")
+            Text("친구를 오른쪽 클릭하면 바로 설정할 수 있어요")
             Divider()
             Menu("AI 에이전트 알림") {
                 Text("에이전트가 일을 마치면 친구가 알려 줘요")

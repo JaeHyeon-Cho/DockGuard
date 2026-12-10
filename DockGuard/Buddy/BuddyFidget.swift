@@ -2,34 +2,37 @@ import Foundation
 
 // MARK: - ③ 키캡 톡톡 (뽁뽁이)
 
-/// 미니 키보드 키를 클릭해 하나씩 "터뜨리는" 놀이 (PLAN.md 13).
-/// 누른 키는 불이 켜진 채로 남고, 다 누르면 축하한 뒤 처음부터. 한동안 안 누르면 저절로 꺼진다.
+/// 두드리는 물건(키보드·피아노·드럼·다다미)의 자리를 클릭해 하나씩 "터뜨리는" 놀이 (PLAN.md 13, 19).
+/// 누른 자리는 불이 켜진 채로 남고, 다 누르면 축하한 뒤 처음부터. 한동안 안 누르면 저절로 꺼진다.
 nonisolated struct KeyPad: Sendable {
+    /// 미니 키보드의 키 배치 (`KeyboardProp`)
     static let rows = 2, cols = 5
-    static var keyCount: Int { rows * cols }
-    /// 마지막으로 누른 뒤 이만큼 지나면 켜진 키를 모두 끈다
+    /// 마지막으로 누른 뒤 이만큼 지나면 켜진 자리를 모두 끈다
     static let resetAfter: TimeInterval = 30
 
     enum Press: Equatable, Sendable {
         /// 새로 켬 (몇 개째인지)
         case popped(count: Int)
-        /// 이미 켜진 키를 다시 누름 (세지 않음)
+        /// 이미 켜진 자리를 다시 누름 (세지 않음)
         case again
-        /// 마지막 키까지 다 켬 → 축하하고 처음부터
+        /// 마지막 자리까지 다 켬 → 축하하고 처음부터
         case completed
     }
 
+    /// 자리 수 (물건마다 다름)
+    let count: Int
     private(set) var popped: Set<Int> = []
     private var lastPress: Date?
 
-    static func index(row: Int, col: Int) -> Int { row * cols + col }
+    init(count: Int = KeyPad.rows * KeyPad.cols) {
+        self.count = max(count, 1)
+    }
 
-    mutating func press(row: Int, col: Int, now: Date) -> Press {
+    mutating func press(_ index: Int, now: Date) -> Press {
         lastPress = now
-        let i = Self.index(row: row, col: col)
-        guard !popped.contains(i) else { return .again }
-        popped.insert(i)
-        if popped.count == Self.keyCount {
+        guard (0..<count).contains(index), !popped.contains(index) else { return .again }
+        popped.insert(index)
+        if popped.count == count {
             popped = []
             return .completed
         }
