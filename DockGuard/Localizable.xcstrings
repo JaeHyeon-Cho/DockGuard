@@ -1569,22 +1569,6 @@
         }
       }
     },
-    "미니 키보드의 키를 눌러 하나씩 켜 보세요": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Click the mini keyboard's keys to light them up"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "미니 키보드의 키를 눌러 하나씩 켜 보세요"
-          }
-        }
-      }
-    },
     "미리 보기: 다 됐어요": {
       "localizations": {
         "en": {
@@ -3133,6 +3117,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "힘이 안 나요…"
+          }
+        }
+      }
+    },
+    "두드릴 것": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapping On"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두드릴 것"
+          }
+        }
+      }
+    },
+    "키보드": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드"
+          }
+        }
+      }
+    },
+    "드럼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drums"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드럼"
+          }
+        }
+      }
+    },
+    "다다미": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatami"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다다미"
+          }
+        }
+      }
+    },
+    "친구를 오른쪽 클릭하면 바로 설정할 수 있어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right-click your buddy for quick settings"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구를 오른쪽 클릭하면 바로 설정할 수 있어요"
+          }
+        }
+      }
+    },
+    "Dock 친구 숨기기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Dock Buddy"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock 친구 숨기기"
+          }
+        }
+      }
+    },
+    "피아노": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piano"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "피아노"
+          }
+        }
+      }
+    },
+    "친구가 두드리는 물건을 눌러 하나씩 켜 보세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click what your buddy is tapping on to light it up bit by bit"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구가 두드리는 물건을 눌러 하나씩 켜 보세요"
           }
         }
       }

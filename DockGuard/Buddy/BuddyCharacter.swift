@@ -85,7 +85,7 @@ nonisolated enum BuddyCharacters {
 }
 
 /// 그림 그리는 캔버스. 96pt 기준 단위 `u`로 그려서 크기를 바꿔도 비율이 같다.
-/// 모든 펫이 함께 쓰는 키보드 자리와 색도 여기에 있다.
+/// 모든 펫이 함께 쓰는 물건(키보드·피아노·드럼·다다미) 자리와 색도 여기에 있다.
 nonisolated struct BuddyCanvas: Sendable {
     let W: CGFloat, H: CGFloat, u: CGFloat
 
@@ -99,7 +99,7 @@ nonisolated struct BuddyCanvas: Sendable {
     static let lit = Color(red: 1, green: 0.85, blue: 0.4)
     static let hot = Color(red: 1.0, green: 0.42, blue: 0.18)
 
-    /// 키보드 자리 (모든 펫 공통)
+    /// 두드리는 물건 자리 (모든 펫·모든 물건 공통. 앞발이 이 윗면에 닿는다)
     var keyboardRect: CGRect { CGRect(x: 8 * u, y: H - 26 * u, width: 80 * u, height: 20 * u) }
 
     /// 키가 놓이는 안쪽 (키보드 가장자리에서 가로 4u, 세로 3u 안)
@@ -112,16 +112,6 @@ nonisolated struct BuddyCanvas: Sendable {
     func keyRect(row: Int, col: Int) -> CGRect {
         CGRect(x: keyArea.minX + CGFloat(col) * keyPitch.width, y: keyArea.minY + CGFloat(row) * keyPitch.height,
                width: keyPitch.width - keyGap, height: keyPitch.height - keyGap)
-    }
-
-    /// 캔버스 좌표(위가 0)의 점이 가리키는 키. 키 사이 틈은 가까운 키로, 키보드 밖이면 nil.
-    func key(at p: CGPoint) -> (row: Int, col: Int)? {
-        let kb = keyboardRect
-        guard kb.contains(p) else { return nil }
-        // 키 한 칸(키 + 오른쪽·아래 틈)을 틈의 절반만큼 당겨서, 틈을 누르면 가까운 키가 되게
-        let col = Int(((p.x - keyArea.minX + keyGap / 2) / keyPitch.width).rounded(.down))
-        let row = Int(((p.y - keyArea.minY + keyGap / 2) / keyPitch.height).rounded(.down))
-        return (min(max(row, 0), KeyPad.rows - 1), min(max(col, 0), KeyPad.cols - 1))
     }
 
     /// 키보드에 닿은 앞발의 가운데 (펫 치수 기준)

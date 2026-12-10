@@ -21,6 +21,10 @@ final class BuddyController {
     }
     /// 지금 펫 (설정 ▸ Dock 친구 ▸ 종류)
     private(set) var character: any BuddyCharacter = BuddyCharacters.defaultCharacter
+    /// 앞발로 두드리는 물건 (키보드·피아노·드럼·다다미)
+    private(set) var prop: any BuddyProp = BuddyProps.defaultProp
+    /// 펫을 오른쪽 클릭(또는 control-클릭)하면 띄울 메뉴. 앱 상태(`AppState`)가 만든다.
+    var contextMenu: (() -> NSMenu?)?
     var isShown: Bool { panel != nil }
 
     /// 기분: 켜져 있을 때만 `tickInterval`마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
@@ -88,9 +92,10 @@ final class BuddyController {
         let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: size))
         let petFrame = CGRect(x: nurtureEnabled ? NurtureLayout.side * sizeScale : 0, y: 0,
                               width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale)
-        let view = BuddyLayerView(frame: petFrame, character: character)
+        let view = BuddyLayerView(frame: petFrame, character: character, prop: prop)
         view.onClick = { [weak self] in self?.poke() }
-        view.onKeyClick = { [weak self] row, col in self?.pressKey(row: row, col: col) }
+        view.onPadClick = { [weak self] index in self?.pressPad(index) }
+        view.menuProvider = { [weak self] in self?.contextMenu?() }
         view.onDragBegan = { [weak self] in self?.dragBegan() }
         view.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
         if nurtureEnabled {
@@ -113,7 +118,7 @@ final class BuddyController {
         brain = BuddyBrain(now: Date())
         KeyPressTap.start()   // 입력 모니터링 권한이 있을 때만 (없으면 누적 횟수로 봄)
         activity = ActivityMonitor()
-        keyPad = KeyPad()
+        keyPad = KeyPad(count: prop.padCount)
         sticky = StickyBubble()
         lastNurtureStep = nil
         nextNag = Date().addingTimeInterval(60)
@@ -144,6 +149,18 @@ final class BuddyController {
     func setCharacter(_ new: any BuddyCharacter) {
         guard new.id != character.id else { return }
         character = new
+        if panel != nil {
+            let frame = lastFrame
+            hide()
+            show()
+            if let frame { panel?.setFrame(frame, display: true) }
+        }
+    }
+
+    /// 두드리는 물건을 바꾼다. 펫 바꾸기처럼 창을 새로 만든다 (자리는 그대로).
+    func setProp(_ new: any BuddyProp) {
+        guard new.id != prop.id else { return }
+        prop = new
         if panel != nil {
             let frame = lastFrame
             hide()
@@ -418,10 +435,10 @@ final class BuddyController {
         refresh()
     }
 
-    /// ③ 미니 키보드의 키를 클릭함 → 그쪽 앞발이 내려치고 키에 불이 켜짐. 다 켜면 축하.
-    private func pressKey(row: Int, col: Int) {
-        let result = keyPad.press(row: row, col: col, now: Date())
-        view?.pressKey(row: row, col: col, result: result)
+    /// ③ 물건의 자리(키·북·다다미 칸)를 클릭함 → 그쪽 앞발이 내려치고 자리에 불이 켜짐. 다 켜면 축하.
+    private func pressPad(_ index: Int) {
+        let result = keyPad.press(index, now: Date())
+        view?.pressPad(index, result: result)
         if result == .completed {
             sticky.dismiss()
             view?.say(character.keyPadCompletedLine, duration: 2.6)
@@ -493,8 +510,8 @@ private final class BuddyPanel: NSPanel {
 /// 부품 그림은 한 번씩만 이미지로 그리고, 움직임은 모두 Core Animation이 한다.
 /// (SwiftUI로 매 프레임 다시 그리면 CPU를 13%나 씀 — 2026-12-10 측정)
 private final class BuddyLayerView: NSView {
-    private let flames = CALayer(), head = CALayer(), keyboard = CALayer(), hotKeys = CALayer()
-    private let keyLight = [CALayer(), CALayer()]   // [왼쪽, 오른쪽]
+    private let flames = CALayer(), head = CALayer(), propLayer = CALayer(), propHot = CALayer()
+    private let propHit = [CALayer(), CALayer()]   // [왼쪽, 오른쪽]
     private let paws = [CALayer(), CALayer()]
     private let speedLines = [CALayer(), CALayer()]
     private var sparks: [CATextLayer] = []
@@ -502,8 +519,8 @@ private final class BuddyLayerView: NSView {
     private var nextLeft = true
     private let bubble = CALayer()
     private let bubbleText = CATextLayer()
-    /// ③ 키캡: 키마다 불 켜지는 덮개 (평소엔 투명)
-    private var keyCaps: [CALayer] = []
+    /// ③ 물건의 클릭 자리마다 불 켜지는 덮개 (평소엔 투명)
+    private var padCaps: [CALayer] = []
     /// ⑦ 에이전트가 일하는 동안 머리 옆에 뜨는 생각 중 점 세 개
     private let thinking = CALayer()
     private var thinkingDots: [CALayer] = []
@@ -514,10 +531,13 @@ private final class BuddyLayerView: NSView {
     private var hungry = false
     private var images: [BuddyPart: CGImage] = [:]
     private let character: any BuddyCharacter
+    private let prop: any BuddyProp
     private var geometry: BuddyGeometry { character.geometry }
     var onClick: (() -> Void)?
-    /// 미니 키보드의 키를 클릭함 (줄, 칸)
-    var onKeyClick: ((Int, Int) -> Void)?
+    /// 물건의 클릭 자리를 누름 (`BuddyProp.pads`의 번호)
+    var onPadClick: ((Int) -> Void)?
+    /// 오른쪽 클릭 메뉴
+    var menuProvider: (() -> NSMenu?)?
     var onDragBegan: (() -> Void)?
     var onDragEnded: ((CGPoint) -> Void)?
     /// 누른 순간의 마우스·창 위치 (화면 좌표)
@@ -528,12 +548,13 @@ private final class BuddyLayerView: NSView {
 
     private var u: CGFloat { bounds.width / 96 }
 
-    init(frame: CGRect, character: any BuddyCharacter) {
+    init(frame: CGRect, character: any BuddyCharacter, prop: any BuddyProp) {
         self.character = character
+        self.prop = prop
         super.init(frame: frame)
         wantsLayer = true
         layer?.backgroundColor = .clear
-        for l in [flames, head, keyboard, hotKeys] + keyLight + paws + speedLines {
+        for l in [flames, head, propLayer, propHot] + propHit + paws + speedLines {
             l.frame = bounds
             l.contentsGravity = .resizeAspect
             layer?.addSublayer(l)
@@ -561,19 +582,17 @@ private final class BuddyLayerView: NSView {
             layer?.addSublayer(t)
             sparks.append(t)
         }
-        // 키캡 덮개: 그림 캔버스(위가 0)의 키 자리를 화면 좌표(아래가 0)로
+        // 자리 덮개: 캔버스 전체 크기 그림을 겹치고, 자리 가운데를 기준점으로 해서 그 자리만 쑥 들어갔다 나오게
         let canvas = BuddyCanvas(size: frame.size)
-        for row in 0..<KeyPad.rows {
-            for col in 0..<KeyPad.cols {
-                let r = canvas.keyRect(row: row, col: col)
-                let cap = CALayer()
-                cap.frame = CGRect(x: r.minX, y: frame.height - r.maxY, width: r.width, height: r.height)
-                cap.cornerRadius = 1 * u
-                cap.backgroundColor = NSColor(red: 1, green: 0.85, blue: 0.4, alpha: 1).cgColor
-                cap.opacity = 0
-                layer?.insertSublayer(cap, above: hotKeys)
-                keyCaps.append(cap)
-            }
+        for r in prop.pads(canvas: canvas) {
+            let cap = CALayer()
+            cap.frame = bounds
+            cap.contentsGravity = .resizeAspect
+            cap.anchorPoint = CGPoint(x: r.midX / bounds.width, y: 1 - r.midY / bounds.height)
+            cap.position = CGPoint(x: r.midX, y: bounds.height - r.midY)
+            cap.opacity = 0
+            layer?.insertSublayer(cap, above: propHot)
+            padCaps.append(cap)
         }
         // 생각 중 점: 머리 오른쪽 위의 작은 말풍선
         thinking.frame = CGRect(x: bounds.midX + 16 * u, y: bounds.height - 30 * u, width: 22 * u, height: 10 * u)
@@ -605,6 +624,13 @@ private final class BuddyLayerView: NSView {
         dragging = false
     }
 
+    /// 오른쪽 클릭·control-클릭: 펫 설정 메뉴 (AppKit이 알아서 띄운다)
+    override func menu(for event: NSEvent) -> NSMenu? {
+        press = nil
+        dragging = false
+        return menuProvider?()
+    }
+
     override func mouseDragged(with event: NSEvent) {
         guard let press, let window else { return }
         let now = NSEvent.mouseLocation
@@ -622,10 +648,10 @@ private final class BuddyLayerView: NSView {
         if dragging, let window {
             onDragEnded?(window.frame.origin)
         } else {
-            // 키보드 위를 눌렀으면 그 키, 아니면 친구를 쿡
+            // 물건 위를 눌렀으면 그 자리, 아니면 친구를 쿡
             let p = convert(event.locationInWindow, from: nil)
-            if let key = BuddyCanvas(size: bounds.size).key(at: CGPoint(x: p.x, y: bounds.height - p.y)) {
-                onKeyClick?(key.row, key.col)
+            if let pad = prop.pad(at: CGPoint(x: p.x, y: bounds.height - p.y), canvas: BuddyCanvas(size: bounds.size)) {
+                onPadClick?(pad)
             } else {
                 onClick?()
             }
@@ -645,7 +671,7 @@ private final class BuddyLayerView: NSView {
 
     private func image(_ part: BuddyPart) -> CGImage? {
         if let cached = images[part] { return cached }
-        let renderer = ImageRenderer(content: BuddyArtwork(part: part, character: character).frame(width: bounds.width, height: bounds.height))
+        let renderer = ImageRenderer(content: BuddyArtwork(part: part, character: character, prop: prop).frame(width: bounds.width, height: bounds.height))
         renderer.scale = scale
         let image = renderer.cgImage
         images[part] = image
@@ -654,16 +680,17 @@ private final class BuddyLayerView: NSView {
 
     private func loadImages() {
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        keyboard.contents = image(.keyboard)
+        propLayer.contents = image(.prop)
+        for (i, cap) in padCaps.enumerated() { cap.contents = image(.padLit(i)) }
         for i in 0..<2 {
-            keyLight[i].contents = image(.keyLight(left: i == 0))
-            keyLight[i].opacity = 0
+            propHit[i].contents = image(.propHit(left: i == 0))
+            propHit[i].opacity = 0
             paws[i].contents = image(.paw(left: i == 0))
             speedLines[i].contents = image(.speedLines(left: i == 0))
         }
-        for l in [flames, head, keyboard, hotKeys] + keyLight + paws + speedLines { l.contentsScale = scale }
+        for l in [flames, head, propLayer, propHot] + propHit + paws + speedLines { l.contentsScale = scale }
         for t in sparks { t.contentsScale = scale }
-        for l in keyCaps + [thinking] + thinkingDots { l.contentsScale = scale }
+        for l in padCaps + [thinking] + thinkingDots { l.contentsScale = scale }
         bubbleText.contentsScale = scale
         CATransaction.commit()
     }
@@ -692,14 +719,14 @@ private final class BuddyLayerView: NSView {
         // 폭발: 불꽃과 키보드 불빛을 두 장씩 번갈아
         let blazing = mood == .excited && heat == .blazing
         flames.isHidden = !blazing
-        hotKeys.isHidden = !blazing
+        propHot.isHidden = !blazing
         if blazing {
             if flames.animation(forKey: "flicker") == nil {
                 flames.add(flipping([image(.flames(frame: 0)), image(.flames(frame: 1))], period: 0.24), forKey: "flicker")
-                hotKeys.add(flipping([image(.hotKeys(frame: 0)), image(.hotKeys(frame: 1))], period: 0.3), forKey: "flicker")
+                propHot.add(flipping([image(.propHot(frame: 0)), image(.propHot(frame: 1))], period: 0.3), forKey: "flicker")
             }
         } else {
-            flames.removeAllAnimations(); hotKeys.removeAllAnimations()
+            flames.removeAllAnimations(); propHot.removeAllAnimations()
         }
 
         // 빠름 이상이 아니면 속도선 숨김
@@ -757,21 +784,16 @@ private final class BuddyLayerView: NSView {
             speedLines[i].add(lines, forKey: "flash")
         }
 
-        // 누른 키 불빛
+        // 앞발 아래 번쩍임 (키 불빛, 북 울림, 먼지)
         let flash = CABasicAnimation(keyPath: "opacity")
         flash.fromValue = 1; flash.toValue = 0; flash.duration = 0.18
-        keyLight[i].add(flash, forKey: "flash")
+        propHit[i].add(flash, forKey: "flash")
 
         // 튀는 글자 (실제로 친 글자가 아니라 정해 둔 글자 — 앱은 무엇을 쳤는지 모른다). 굶으면 세 번에 한 번만.
         if hungry, Int.random(in: 0..<3) != 0 { return }
         let spark = sparks[nextSpark]
         nextSpark = (nextSpark + 1) % sparks.count
-        let pool: [String]
-        switch heat {
-        case .normal: pool = ["a", "s", "d", "f", "j", "k", "l", ";"]
-        case .fast: pool = ["!", "j", "k", "?", "f", "!"]
-        case .blazing: pool = ["✱", "!!", "💥", "!", "✱", "⚡︎"]
-        }
+        let pool = prop.sparks(heat)
         let side: CGFloat = i == 0 ? -1 : 1
         CATransaction.begin(); CATransaction.setDisableActions(true)
         spark.string = pool.randomElement()
@@ -796,10 +818,11 @@ private final class BuddyLayerView: NSView {
 
     // MARK: ③ 키캡 뽁뽁이
 
-    /// 키 하나를 누름: 그쪽 앞발이 치고, 키가 쑥 들어갔다 나오며 불이 켜진 채로 남는다.
-    func pressKey(row: Int, col: Int, result: KeyPad.Press) {
-        let cap = keyCaps[KeyPad.index(row: row, col: col)]
-        strike(left: col * 2 + 1 < KeyPad.cols)   // 가운데 열은 오른발
+    /// 자리 하나를 누름: 그쪽 앞발이 치고, 자리가 쑥 들어갔다 나오며 불이 켜진 채로 남는다.
+    func pressPad(_ index: Int, result: KeyPad.Press) {
+        guard padCaps.indices.contains(index) else { return }
+        let cap = padCaps[index]
+        strike(left: prop.padIsLeft(index, canvas: BuddyCanvas(size: bounds.size)))   // 가운데보다 왼쪽이면 왼발
         // 타이핑 중이 아니면 잠깐 뒤 앞발을 키보드 위로 되돌림
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { [weak self] in
             guard let self, self.mood != .excited else { return }
@@ -821,31 +844,33 @@ private final class BuddyLayerView: NSView {
         if result == .completed { celebrate() }
     }
 
-    /// 다 켰을 때: 키들이 왼쪽부터 물결처럼 반짝인 뒤 모두 꺼진다.
+    /// 다 켰을 때: 자리들이 왼쪽부터 물결처럼 반짝인 뒤 모두 꺼진다.
     private func celebrate() {
         let now = layer.map { $0.convertTime(CACurrentMediaTime(), from: nil) } ?? CACurrentMediaTime()
-        for (i, cap) in keyCaps.enumerated() {
-            let col = i % KeyPad.cols, row = i / KeyPad.cols
+        let canvas = BuddyCanvas(size: bounds.size)
+        let pads = prop.pads(canvas: canvas)
+        for (i, cap) in padCaps.enumerated() {
+            let x = pads[i].midX / max(canvas.W, 1), y = pads[i].midY / max(canvas.H, 1)
             let wave = CAKeyframeAnimation(keyPath: "opacity")
             wave.values = [1, 0.2, 1, 1, 0]
             wave.keyTimes = [0, 0.15, 0.3, 0.8, 1]
             wave.duration = 1.1
-            wave.beginTime = now + Double(col) * 0.05 + Double(row) * 0.03
+            wave.beginTime = now + Double(x) * 0.25 + Double(y) * 0.1
             wave.fillMode = .backwards
             cap.add(wave, forKey: "wave")
         }
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        keyCaps.forEach { $0.opacity = 0 }
+        padCaps.forEach { $0.opacity = 0 }
         CATransaction.commit()
         for k in 0..<4 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12 * Double(k)) { [weak self] in self?.strike() }
         }
     }
 
-    /// 한동안 안 눌러서 켜진 키를 모두 끈다 (천천히).
+    /// 한동안 안 눌러서 켜진 자리를 모두 끈다 (천천히).
     func clearKeys() {
         CATransaction.begin(); CATransaction.setAnimationDuration(0.6)
-        keyCaps.forEach { $0.opacity = 0 }
+        padCaps.forEach { $0.opacity = 0 }
         CATransaction.commit()
     }
 
