@@ -313,6 +313,7 @@ final class AppState {
         updateLayout()
         updateHotKey()
         updateBuddy()
+        refreshClaudeState(force: true)
         startUpdateSchedule()
         permissions.requestIfFirstLaunch()
         tick()
@@ -428,6 +429,12 @@ final class AppState {
     private func updateBuddy() {
         guard !isTestHost else { return }
         if buddyEnabled {
+            // 앞발을 키 누른 순간에 맞추려고 입력 모니터링 권한을 묻는다 (시스템이 처음 한 번만 창을 띄움).
+            // 거절해도 친구는 그대로 동작한다 (macOS 누적 횟수로 봄).
+            if !KeyPressTap.hasPermission {
+                let granted = KeyPressTap.requestPermission()
+                Log.app.notice("입력 모니터링 권한: \(granted ? "허용됨" : "없음 (누적 횟수로 봄)", privacy: .public)")
+            }
             if buddy == nil {
                 let controller = BuddyController()
                 controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
@@ -461,28 +468,80 @@ final class AppState {
 
     static let agentHelpPage = URL(string: "https://github.com/JaeHyeon-Cho/DockGuard#ai-agent-alerts")!
 
-    /// Claude Code `~/.claude/settings.json`에 넣을 훅.
-    /// `open -g`: DockGuard를 앞으로 띄우지 않음 · 출력 없음: 대화에 섞이지 않음 · `async`: Claude가 기다리지 않음
-    /// · `|| true`: DockGuard가 없어도 Claude Code를 막지 않음 · 권한 확인은 `permission_prompt`만 (idle_prompt는 끝난 뒤 1분마다 와서 뺌)
+    /// 직접 넣고 싶은 사람을 위한 훅 설정 글 (`ClaudeHooks`와 같은 내용)
     static var agentHookSettings: String {
-        func command(_ signal: BuddySignal) -> String {
-            #"{ "type": "command", "command": "open -g \"\#(signal.url.absoluteString)\" >/dev/null 2>&1 || true", "async": true }"#
+        let data = try! JSONSerialization.data(withJSONObject: ["hooks": ClaudeHooks.adding(to: nil)],
+                                               options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    // MARK: Claude Code 연결 (PLAN.md 14)
+
+    /// Claude Code 설정 파일. 테스트 호스트에서는 진짜 파일을 보지 않는다.
+    private var claudeInstaller: ClaudeHookInstaller? {
+        isTestHost ? nil : ClaudeHookInstaller(settingsURL: ClaudeHookInstaller.defaultURL)
+    }
+    /// 메뉴에 보일 연결 상태 (2초마다, 파일이 바뀌었을 때만 다시 읽음)
+    private(set) var claudeState: ClaudeHookInstaller.State = .noClaude
+    private var claudeSettingsStamp: Date?
+
+    func refreshClaudeState(force: Bool = false) {
+        guard let installer = claudeInstaller else { return }
+        let stamp = (try? FileManager.default.attributesOfItem(atPath: installer.settingsURL.resolvingSymlinksInPath().path))?[.modificationDate] as? Date
+        guard force || stamp != claudeSettingsStamp else { return }
+        claudeSettingsStamp = stamp
+        let new = installer.state()
+        if new != claudeState { claudeState = new }
+    }
+
+    /// 메뉴 "Claude Code에 연결하기…": 확인을 받고 훅을 넣는다.
+    func connectClaudeCode() {
+        guard let installer = claudeInstaller else { return }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Claude Code에 연결할까요?")
+        alert.informativeText = String(localized: "~/.claude/settings.json에 DockGuard 훅 3개(작업 시작 · 끝 · 권한 확인)를 넣습니다.\n\n이미 있는 설정과 훅은 그대로 두고, 바꾸기 전 파일을 같은 폴더에 백업합니다. 보통 열려 있는 Claude Code에도 바로 적용돼요.")
+        alert.addButton(withTitle: String(localized: "연결"))
+        alert.addButton(withTitle: String(localized: "취소"))
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            let backup = try installer.install()
+            Log.app.notice("Claude Code 연결 (백업: \(backup?.lastPathComponent ?? "없음", privacy: .public))")
+            refreshClaudeState(force: true)
+            buddy?.announce(String(localized: "Claude Code에 연결했어요!"))
+        } catch {
+            showClaudeError(error)
         }
-        return """
-        {
-          "hooks": {
-            "UserPromptSubmit": [
-              { "hooks": [ \(command(.working)) ] }
-            ],
-            "Stop": [
-              { "hooks": [ \(command(.done)) ] }
-            ],
-            "Notification": [
-              { "matcher": "permission_prompt", "hooks": [ \(command(.attention)) ] }
-            ]
-          }
+    }
+
+    /// 메뉴 "Claude Code 연결 끊기…": DockGuard 훅만 뺀다.
+    func disconnectClaudeCode() {
+        guard let installer = claudeInstaller else { return }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Claude Code 연결을 끊을까요?")
+        alert.informativeText = String(localized: "~/.claude/settings.json에서 DockGuard 훅만 지웁니다. 다른 설정과 훅은 그대로예요. 바꾸기 전 파일은 같은 폴더에 백업합니다.")
+        alert.addButton(withTitle: String(localized: "연결 끊기"))
+        alert.addButton(withTitle: String(localized: "취소"))
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            let backup = try installer.uninstall()
+            Log.app.notice("Claude Code 연결 끊음 (백업: \(backup?.lastPathComponent ?? "없음", privacy: .public))")
+            refreshClaudeState(force: true)
+        } catch {
+            showClaudeError(error)
         }
-        """
+    }
+
+    private func showClaudeError(_ error: Error) {
+        Log.app.error("Claude Code 설정 실패: \(error.localizedDescription, privacy: .public)")
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "Claude Code 설정을 바꾸지 못했어요")
+        alert.informativeText = error.localizedDescription
+        NSApp.activate()
+        alert.runModal()
+        refreshClaudeState(force: true)
     }
 
     func copyAgentHookSettings() {
@@ -616,6 +675,7 @@ final class AppState {
             // Dock 방향을 먼저 반영한 뒤 자리를 잡는다 (Dock이 커지거나 옮겨졌을 수 있음)
             repositionBuddy()
             buddy?.checkFullScreen()
+            refreshClaudeState()
         }
 
         // 탭은 "권한 있음 + 막기 켜짐 + Dock이 아래"일 때만 돈다. 아니면 마우스 이동을 아예 받지 않는다.

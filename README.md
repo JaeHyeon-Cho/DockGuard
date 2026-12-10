@@ -94,7 +94,7 @@ An optional little cat that sits next to the Dock on a tiny keyboard and types a
 | You click it | Jumps and says something in a speech bubble |
 
 - Drag it anywhere; the spot is remembered for each combination of displays. **Reset Dock Buddy Position** puts it back next to the Dock.
-- **Settings → Dock Buddy**: size, opacity, and which side of the Dock it sits on.
+- **Settings → Dock Buddy**: character (a cat, or a capybara with a yuzu on its head 🍊), size, opacity, and which side of the Dock it sits on.
 - It pauses while the screen is locked or asleep and hides while another app is in full screen.
 - Diagnostics shows your current and best typing speed.
 
@@ -112,7 +112,13 @@ While you wait for an AI coding agent, the buddy can tell you when it's done, so
 | `dockguard://buddy/done` | Hops and says **All done!** — the bubble stays until you type or click again |
 | `dockguard://buddy/attention` | Hops and says **Needs your OK!** (e.g. a permission prompt) |
 
-Any program can send these with `open -g "dockguard://buddy/done"` (`-g` keeps your current app in front). For **Claude Code**, choose **Settings → Dock Buddy → AI Agent Alerts → Copy Claude Code Hook Settings** and merge the copied `hooks` into `~/.claude/settings.json` (keep any hooks you already have):
+**Connect Claude Code in one click**: **Settings → Dock Buddy → AI Agent Alerts → Connect to Claude Code…**. DockGuard adds three hooks to `~/.claude/settings.json` and shows **✓ Connected to Claude Code** in the menu; **Disconnect from Claude Code…** removes them again.
+
+- Only DockGuard's own hooks are added or removed. Your other settings and hooks stay exactly as they are — the text outside `hooks` isn't touched at all — and the file is backed up next to it (`settings.json.bak-dockguard-…`) before each change.
+- If the file isn't valid JSON, DockGuard leaves it alone and tells you. A symlinked settings file (e.g. from dotfiles) is edited at its real location.
+- It usually takes effect right away, even in Claude Code sessions that are already open.
+
+Any program can send the signals with `open -g "dockguard://buddy/done"` (`-g` keeps your current app in front). To set Claude Code up by hand, use **Copy Hook Settings (Manual Setup)** and merge the copied `hooks` into `~/.claude/settings.json` (keep any hooks you already have):
 
 ```json
 {
@@ -153,8 +159,8 @@ The menu follows the system language (English or Korean). You can also pick a la
 
 ## Privacy
 
-- The event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
-- The Dock Buddy reacts to **how many** keys and clicks you press — macOS's own running counters — never which keys. It needs no extra permission, and the letters it shows are made up.
+- The Dock guard's event tap receives only mouse **moves and drags**. It never sees keystrokes or clicks.
+- The Dock Buddy reacts to **how many** keys and clicks you press, never which keys. While the buddy is shown, a separate **listen-only** tap counts each key press so the paws land on time; it never reads the key code or character, cannot change or block input, and stops when the buddy is turned off. This uses the Input Monitoring permission (Accessibility, which the app already has, usually covers it; otherwise macOS asks once when you turn the buddy on). Without it the buddy falls back to macOS's running counters, which update only every 0.5 s. The letters it shows are made up.
 - AI agent alerts accept only the three fixed addresses above; anything else in the address is ignored and never shown.
 - The shortcut uses the system's global hotkey registration (`RegisterEventHotKey`), which only reports that the combination was pressed. Other keystrokes are never seen.
 - The network is used **only to check for updates** — when you click **Check for Updates…** or turn on the daily check, the app sends one request to the GitHub API (`api.github.com`) for the latest release. Nothing is sent besides a plain HTTP request with the app version in the User-Agent. If you do neither, the app never touches the network.

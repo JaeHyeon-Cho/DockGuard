@@ -56,6 +56,7 @@ nonisolated enum BuddyCharacters {
     /// 메뉴에 보이는 순서. 첫 번째가 기본값.
     static let all: [any BuddyCharacter] = [
         CatBuddy(),
+        CapybaraBuddy(),
     ]
 
     static var defaultCharacter: any BuddyCharacter { all[0] }
