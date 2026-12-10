@@ -696,6 +696,8 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **배포 준비** (2026-12-10) — 사용자가 0.9 배포를 요청 (수치는 써 보며 다음 버전에서 맞춤). 버전 0.9(빌드 10, 새 기능 → 부 버전). README 한·영에 키우기 설명.
 
+✅ **배포** (2026-12-10) — PR #8 CI 두 개 통과 → `main`에 합침(`7e20be7`) → `main`에서 처음부터 테스트 120개·Release 빌드(개인 팀 서명, Hardened Runtime, get-task-allow 없음, Universal, 0.9 빌드 10) → 이 Mac에 설치(손쉬운 사용 "허용됨", 키우기 켜짐) → `v0.9` Release: `DockGuard-0.9.zip`(SHA-256 `f3cc84f6…356e`), 체크섬, `DockGuard-0.9-update.zip`(서명 검증 OK), `appcast.xml` → 내려받은 zip 체크섬 일치, 태그 = `main`, API latest = v0.9, 실제 appcast = 빌드 10.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
