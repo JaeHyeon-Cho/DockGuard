@@ -95,6 +95,7 @@ An optional little cat that sits next to the Dock on a tiny keyboard and types a
 
 - Drag it anywhere; the spot is remembered for each combination of displays. **Reset Dock Buddy Position** puts it back next to the Dock.
 - **Settings → Dock Buddy**: character (a cat, a capybara with a yuzu on its head 🍊, or a scruffy pencil-sketch guinea pig ✏️), size, opacity, and which side of the Dock it sits on.
+- **Settings → Dock Buddy → Raise It (Food & Poop)** (off by default): typing earns food (one meal every 1,500 keystrokes). Click the bowl to feed your buddy and click poop to clean it up. Leave it hungry and it looks hungry and types weakly until you feed it. Hunger only drops while you're at the Mac.
 - It pauses while the screen is locked or asleep and hides while another app is in full screen.
 - Diagnostics shows your current and best typing speed.
 
