@@ -576,6 +576,8 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **배포 준비** (2026-12-10) — 버전 0.6(빌드 7)로 올림 (새 기능 → 부 버전, `develop` → `main` PR 안에서). 사용자가 배포를 요청: Claude Code 한 번에 연결, 카피바라, 키 누른 순간에 앞발 맞추기, 고양이 귀 고침.
 
+✅ **배포** (2026-12-10) — PR #5 CI 두 개 통과 → merge commit으로 `main`에 합침(`a555834`, `develop`은 남김) → `main`에서 처음부터 테스트 102개·Release 빌드(개인 팀 서명, Hardened Runtime, get-task-allow 없음, Universal, 0.6 빌드 7) → 이 Mac에 덮어써서 설치, 손쉬운 사용 권한 유지·키 입력 탭 시작 → `v0.6` Release (zip 727 KB, SHA-256 `cb993549…d02e`, 설치 안내·릴리스 설명 한영) → 내려받은 zip 체크섬 일치, 태그 = `main`, API latest = v0.6.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
