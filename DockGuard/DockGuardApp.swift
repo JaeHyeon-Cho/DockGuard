@@ -141,6 +141,12 @@ struct MenuContent: View {
 
     private var buddyMenu: some View {
         Menu("Dock 친구") {
+            // 펫이 둘 이상일 때만 보인다 (BuddyCharacters.all)
+            if BuddyCharacters.isSelectable {
+                Picker("종류", selection: $state.buddyCharacterID) {
+                    ForEach(BuddyCharacters.all, id: \.id) { Text(verbatim: $0.name).tag($0.id) }
+                }
+            }
             Picker("크기", selection: $state.buddySize) {
                 ForEach(AppState.BuddySize.allCases) { Text(verbatim: $0.label).tag($0) }
             }

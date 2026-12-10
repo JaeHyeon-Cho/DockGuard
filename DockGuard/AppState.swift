@@ -99,6 +99,16 @@ final class AppState {
             applyBuddyAppearance()
         }
     }
+    /// 설정 ▸ Dock 친구 ▸ 종류. 펫 ID로 저장하고, 없는 ID면 기본 펫.
+    var buddyCharacterID: String {
+        didSet {
+            guard loaded, buddyCharacterID != oldValue else { return }
+            defaults.set(buddyCharacterID, forKey: Keys.buddyCharacter)
+            guard !isTestHost else { return }
+            buddy?.setCharacter(BuddyCharacters.character(id: buddyCharacterID))
+        }
+    }
+
     /// 설정 ▸ Dock 친구 ▸ 자리 (Dock 오른쪽·왼쪽)
     var buddyCorner: BuddyCorner {
         didSet {
@@ -255,6 +265,7 @@ final class AppState {
         static let buddySize = "buddySize"
         static let buddyOpacity = "buddyOpacity"
         static let buddyCorner = "buddyCorner"
+        static let buddyCharacter = "buddyCharacter"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -281,6 +292,8 @@ final class AppState {
         buddySize = defaults.string(forKey: Keys.buddySize).flatMap(BuddySize.init(rawValue:)) ?? .medium
         buddyOpacity = min(max(defaults.double(forKey: Keys.buddyOpacity), 0.2), 1)
         buddyCorner = defaults.string(forKey: Keys.buddyCorner).flatMap(BuddyCorner.init(rawValue:)) ?? .right
+        // 없는 펫(지웠거나 더 새 버전에서 저장)이면 기본 펫으로
+        buddyCharacterID = BuddyCharacters.character(id: defaults.string(forKey: Keys.buddyCharacter)).id
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -419,6 +432,7 @@ final class AppState {
                 let controller = BuddyController()
                 controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
                 controller.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
+                controller.setCharacter(BuddyCharacters.character(id: buddyCharacterID))
                 buddy = controller
             }
             buddy?.show()

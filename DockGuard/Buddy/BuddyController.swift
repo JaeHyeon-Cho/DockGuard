@@ -15,6 +15,8 @@ final class BuddyController {
     private(set) var sizeScale: CGFloat = 1
     private var opacity: CGFloat = 1
     var size: CGSize { CGSize(width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale) }
+    /// 지금 펫 (설정 ▸ Dock 친구 ▸ 종류)
+    private(set) var character: any BuddyCharacter = BuddyCharacters.defaultCharacter
     var isShown: Bool { panel != nil }
 
     /// 기분: 켜져 있을 때만 0.1초마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
@@ -47,7 +49,7 @@ final class BuddyController {
     func show() {
         guard panel == nil else { return }
         let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: size))
-        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size))
+        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size), character: character)
         view.onClick = { [weak self] in self?.poke() }
         view.onDragBegan = { [weak self] in self?.dragBegan() }
         view.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
@@ -76,6 +78,18 @@ final class BuddyController {
         if panel != nil {
             hide()
             show()
+        }
+    }
+
+    /// 펫을 바꾼다. 그림을 새 펫으로 다시 그리려고 창을 새로 만든다 (자리는 그대로).
+    func setCharacter(_ new: any BuddyCharacter) {
+        guard new.id != character.id else { return }
+        character = new
+        if panel != nil {
+            let frame = lastFrame
+            hide()
+            show()
+            if let frame { panel?.setFrame(frame, display: true) }
         }
     }
 
@@ -220,7 +234,7 @@ final class BuddyController {
     private func poke() {
         let (before, heat) = (brain.mood, brain.heat)
         lineIndex += 1
-        view?.say(BuddyLines.line(mood: before, heat: heat, index: lineIndex))
+        view?.say(BuddyLines.line(for: character, mood: before, heat: heat, index: lineIndex))
         if brain.poke(now: Date()) { view?.apply(mood: brain.mood, heat: brain.heat) }
     }
 
@@ -265,6 +279,8 @@ private final class BuddyLayerView: NSView {
     private var mood: BuddyMood = .idle
     private var heat: BuddyHeat = .normal
     private var images: [BuddyPart: CGImage] = [:]
+    private let character: any BuddyCharacter
+    private var geometry: BuddyGeometry { character.geometry }
     var onClick: (() -> Void)?
     var onDragBegan: (() -> Void)?
     var onDragEnded: ((CGPoint) -> Void)?
@@ -276,7 +292,8 @@ private final class BuddyLayerView: NSView {
 
     private var u: CGFloat { bounds.width / 96 }
 
-    override init(frame: CGRect) {
+    init(frame: CGRect, character: any BuddyCharacter) {
+        self.character = character
         super.init(frame: frame)
         wantsLayer = true
         layer?.backgroundColor = .clear
@@ -356,7 +373,7 @@ private final class BuddyLayerView: NSView {
 
     private func image(_ part: BuddyPart) -> CGImage? {
         if let cached = images[part] { return cached }
-        let renderer = ImageRenderer(content: BuddyArtwork(part: part).frame(width: bounds.width, height: bounds.height))
+        let renderer = ImageRenderer(content: BuddyArtwork(part: part, character: character).frame(width: bounds.width, height: bounds.height))
         renderer.scale = scale
         let image = renderer.cgImage
         images[part] = image
@@ -438,7 +455,7 @@ private final class BuddyLayerView: NSView {
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.06)
         paws[i].transform = CATransform3DIdentity                                         // 내려침
-        paws[other].transform = CATransform3DMakeTranslation(0, BuddyGeometry.pawLift * u, 0)  // 다른 발은 듦
+        paws[other].transform = CATransform3DMakeTranslation(0, geometry.pawLift * u, 0)  // 다른 발은 듦
         speedLines[i].opacity = 0
         speedLines[other].opacity = heat >= .fast ? 1 : 0
         CATransaction.commit()
@@ -464,12 +481,12 @@ private final class BuddyLayerView: NSView {
         spark.fontSize = 9 * u
         spark.foregroundColor = heat == .blazing ? NSColor(red: 1, green: 0.42, blue: 0.18, alpha: 1).cgColor
                                                  : NSColor(red: 0.22, green: 0.15, blue: 0.12, alpha: 1).cgColor
-        let x = bounds.midX + side * (BuddyGeometry.sparkX + CGFloat.random(in: -2...2)) * u
-        spark.position = CGPoint(x: x, y: BuddyGeometry.sparkY * u)
+        let x = bounds.midX + side * (geometry.sparkX + CGFloat.random(in: -2...2)) * u
+        spark.position = CGPoint(x: x, y: geometry.sparkY * u)
         CATransaction.commit()
         let rise = CABasicAnimation(keyPath: "position.y")
-        rise.fromValue = BuddyGeometry.sparkY * u
-        rise.toValue = (BuddyGeometry.sparkY + 34) * u
+        rise.fromValue = geometry.sparkY * u
+        rise.toValue = (geometry.sparkY + 34) * u
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 1; fade.toValue = 0
         let group = CAAnimationGroup()

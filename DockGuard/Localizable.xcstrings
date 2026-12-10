@@ -418,6 +418,22 @@
         }
       }
     },
+    "고양이": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고양이"
+          }
+        }
+      }
+    },
     "권한 요청…": {
       "localizations": {
         "en": {
@@ -1294,6 +1310,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "잠깐 쉬어도 돼요"
+          }
+        }
+      }
+    },
+    "종류": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Character"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종류"
           }
         }
       }
