@@ -42,7 +42,10 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 
 ## 2. 브랜치 · 태그
 
-- 작업은 브랜치(`phase3` 등)에서 하고, PR로 `main`에 합칩니다. PR마다 CI(`.github/workflows/test.yml`)가 테스트와 Release 빌드를 돌립니다.
+- `main`: 배포된 코드만. 태그는 여기에만 붙습니다.
+- `develop`: 다음 버전 개발 (0.4부터). 작업은 `develop`에서 하거나, 큰 작업은 `develop`에서 브랜치를 따서 PR로 `develop`에 합칩니다.
+- 배포할 때 `develop` → `main` PR을 만들어 합칩니다. `main`·`develop`에 push할 때와 PR마다 CI(`.github/workflows/test.yml`)가 테스트와 Release 빌드를 돌립니다.
+- 0.3까지는 `phase2`·`phase3` 같은 단계별 브랜치에서 바로 `main`으로 PR을 보냈습니다.
 - **버전은 배포하기로 한 PR 안에서 올립니다.** 버전을 올리는 커밋은 따로 만들고(메시지는 버전 번호만, 예: `0.3`), CI를 거친 뒤 합칩니다. 그래서 `main`은 합친 순간 이미 새 버전입니다.
 - 태그는 `v` + `MARKETING_VERSION` (`v0.3`). 버전을 올린 커밋이 들어간 `main`의 커밋에 붙입니다.
 - 태그는 한 번 공개하면 옮기거나 지우지 않습니다. 잘못 배포했으면 수 버전을 올려 다시 배포합니다.
@@ -69,7 +72,7 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 
 ## 5. 배포 순서
 
-배포하기로 한 PR에서:
+배포하기로 한 PR(`develop` → `main`)에서:
 
 1. 버전 올리기 (1장의 "바꾸는 곳"), 커밋 메시지는 버전 번호만
 2. `PLAN.md`에 배포 기록 한 줄
@@ -117,3 +120,4 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 | 0.1.1 | 2 | `v0.1.1` | 개인 인증서로 전환 | 기능은 0.1과 같음. 0.1에서 오면 권한 다시 |
 | 0.2 | 3 | `v0.2` | 개인 | 2차: Dock 옮기기, 옆 Dock, 단축키, 업데이트 확인 |
 | 0.3 | 4 | `v0.3` | 개인 | 3차: 메뉴 정리, 자물쇠 아이콘, 영어 메뉴·언어 선택, 앱 아이콘, CI |
+| 0.4 | 5 | (예정) | 개인 | 4차: Dock 친구(선택 기능, 기본 꺼짐) — 키보드 두드리는 고양이, 드래그, 말풍선, 설정. `develop` 브랜치 도입 |

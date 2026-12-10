@@ -20,6 +20,10 @@ struct AppStateSettingsTests {
         #expect(state.autoMoveDock)
         #expect(!state.hotKeyEnabled)
         #expect(!state.autoCheckUpdates)   // 기본은 네트워크를 쓰지 않음
+        #expect(!state.buddyEnabled)       // Dock 친구는 기본 꺼짐
+        #expect(state.buddySize == .medium)
+        #expect(state.buddyOpacity == 1)
+        #expect(state.buddyCorner == .right)
         #expect(state.edgeMargin == CursorGuard.defaultMargin)
     }
 
@@ -30,12 +34,20 @@ struct AppStateSettingsTests {
         state.autoMoveDock = false
         state.hotKeyEnabled = true
         state.autoCheckUpdates = true
+        state.buddyEnabled = true
+        state.buddySize = .large
+        state.buddyOpacity = 0.5
+        state.buddyCorner = .left
 
         let reopened = AppState(defaults: defaults)
         #expect(!reopened.enabled)
         #expect(!reopened.autoMoveDock)
         #expect(reopened.hotKeyEnabled)
         #expect(reopened.autoCheckUpdates)
+        #expect(reopened.buddyEnabled)
+        #expect(reopened.buddySize == .large)
+        #expect(reopened.buddyOpacity == 0.5)
+        #expect(reopened.buddyCorner == .left)
     }
 
     @Test(arguments: [

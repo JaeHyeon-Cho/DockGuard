@@ -60,6 +60,63 @@ final class AppState {
         return at != target
     }
 
+    /// Dock 친구 보이기 (기본 꺼짐, PLAN.md 11장)
+    var buddyEnabled: Bool {
+        didSet {
+            guard loaded, buddyEnabled != oldValue else { return }
+            defaults.set(buddyEnabled, forKey: Keys.buddyEnabled)
+            updateBuddy()
+        }
+    }
+    /// 친구 창. 켰을 때만 만든다.
+    private var buddy: BuddyController?
+    enum BuddySize: String, CaseIterable, Identifiable {
+        case small, medium, large
+        var id: String { rawValue }
+        var scale: CGFloat { switch self { case .small: 0.75; case .medium: 1; case .large: 1.3 } }
+        var label: String {
+            switch self {
+            case .small: String(localized: "작게")
+            case .medium: String(localized: "보통")
+            case .large: String(localized: "크게")
+            }
+        }
+    }
+    /// 설정 ▸ Dock 친구 ▸ 크기
+    var buddySize: BuddySize {
+        didSet {
+            guard loaded, buddySize != oldValue else { return }
+            defaults.set(buddySize.rawValue, forKey: Keys.buddySize)
+            applyBuddyAppearance()
+        }
+    }
+    /// 설정 ▸ Dock 친구 ▸ 투명도 (1 = 불투명)
+    static let buddyOpacities: [Double] = [1, 0.75, 0.5]
+    var buddyOpacity: Double {
+        didSet {
+            guard loaded, buddyOpacity != oldValue else { return }
+            defaults.set(buddyOpacity, forKey: Keys.buddyOpacity)
+            applyBuddyAppearance()
+        }
+    }
+    /// 설정 ▸ Dock 친구 ▸ 자리 (Dock 오른쪽·왼쪽)
+    var buddyCorner: BuddyCorner {
+        didSet {
+            guard loaded, buddyCorner != oldValue else { return }
+            defaults.set(buddyCorner.rawValue, forKey: Keys.buddyCorner)
+            repositionBuddy()
+        }
+    }
+
+    /// 드래그해 놓은 친구 자리: 모니터 조합 키 → [x, y] (Cocoa 좌표)
+    private var buddyPositions: [String: [Double]] = [:]
+    /// 지금 모니터 조합에서 친구를 옮긴 적이 있는지 (메뉴의 "위치 초기화" 표시용)
+    var hasCustomBuddyPosition: Bool { buddyPositions[configurationKey] != nil }
+    /// 진단 정보용: 친구 자리와 Dock 막대 위치
+    var buddyDiagnostics: (frame: CGRect?, dockBar: CGRect?, typingRate: Double, peakTypingRate: Double) {
+        (buddy?.lastFrame, buddy?.lastDockBar, buddy?.typingRate ?? 0, buddy?.peakTypingRate ?? 0)
+    }
+
     /// 단축키(⌃⌥⌘D)로 "Dock 고정" 켜기/끄기
     var hotKeyEnabled: Bool {
         didSet {
@@ -193,6 +250,11 @@ final class AppState {
         static let autoCheckUpdates = "autoCheckUpdates"
         static let lastUpdateCheck = "lastUpdateCheck"
         static let appLanguage = "appLanguage"
+        static let buddyEnabled = "buddyEnabled"
+        static let buddyPositions = "buddyPositions"
+        static let buddySize = "buddySize"
+        static let buddyOpacity = "buddyOpacity"
+        static let buddyCorner = "buddyCorner"
         static let appleLanguages = "AppleLanguages"
     }
 
@@ -209,11 +271,16 @@ final class AppState {
     /// - Parameter defaults: 설정 저장소. 테스트에서는 임시 저장소를 넣는다.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false])
+        defaults.register(defaults: [Keys.enabled: true, Keys.autoMoveDock: true, Keys.hotKeyEnabled: false, Keys.autoCheckUpdates: false, Keys.buddyEnabled: false, Keys.buddyOpacity: 1.0])
         enabled = defaults.bool(forKey: Keys.enabled)
         autoMoveDock = defaults.bool(forKey: Keys.autoMoveDock)
         hotKeyEnabled = defaults.bool(forKey: Keys.hotKeyEnabled)
         autoCheckUpdates = defaults.bool(forKey: Keys.autoCheckUpdates)
+        buddyEnabled = defaults.bool(forKey: Keys.buddyEnabled)
+        buddyPositions = defaults.dictionary(forKey: Keys.buddyPositions) as? [String: [Double]] ?? [:]
+        buddySize = defaults.string(forKey: Keys.buddySize).flatMap(BuddySize.init(rawValue:)) ?? .medium
+        buddyOpacity = min(max(defaults.double(forKey: Keys.buddyOpacity), 0.2), 1)
+        buddyCorner = defaults.string(forKey: Keys.buddyCorner).flatMap(BuddyCorner.init(rawValue:)) ?? .right
         appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init(rawValue:)) ?? .system
         launchLanguage = appLanguage
         targetsByConfiguration = defaults.dictionary(forKey: Keys.targetsByConfiguration) as? [String: String] ?? [:]
@@ -232,6 +299,7 @@ final class AppState {
         Log.app.notice("시작 · 손쉬운 사용 권한: \(self.permissions.isTrusted ? "허용됨" : "없음", privacy: .public) · 여백 \(self.edgeMargin, privacy: .public)pt · Dock 위치 \(self.dockOrientation.rawValue, privacy: .public)")
         updateLayout()
         updateHotKey()
+        updateBuddy()
         startUpdateSchedule()
         permissions.requestIfFirstLaunch()
         tick()
@@ -298,6 +366,7 @@ final class AppState {
 
         let described = newEdges.map { "y \(Int($0.edgeY)) x \(Int($0.minX))~\(Int($0.maxX))" }
         refreshDockLocation()
+        repositionBuddy()
         scheduleAutoMove(reason: "배치·대상 확인")
         Log.app.notice("""
             모니터 \(self.displays.count, privacy: .public)대 · 대상: \(targetName, privacy: .public) \
@@ -339,6 +408,55 @@ final class AppState {
         updateTimer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkForUpdatesIfDue() }
         }
+    }
+
+    // MARK: Dock 친구
+
+    private func updateBuddy() {
+        guard !isTestHost else { return }
+        if buddyEnabled {
+            if buddy == nil {
+                let controller = BuddyController()
+                controller.onMoved = { [weak self] origin in self?.saveBuddyPosition(origin) }
+                controller.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
+                buddy = controller
+            }
+            buddy?.show()
+            repositionBuddy()
+        } else {
+            buddy?.hide()
+            buddy = nil   // 꺼져 있을 때는 아무것도 남기지 않는다
+        }
+    }
+
+    private func repositionBuddy() {
+        buddy?.reposition(
+            displays: displays,
+            dockIndex: dockLocationIndex,
+            targetIndex: DisplayLayout.targetIndex(of: targetUUID, in: displays),
+            orientation: dockOrientation,
+            corner: buddyCorner,
+            customOrigin: buddyPositions[configurationKey].flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }
+        )
+    }
+
+    private func applyBuddyAppearance() {
+        guard !isTestHost else { return }
+        buddy?.setAppearance(scale: buddySize.scale, opacity: buddyOpacity)
+        repositionBuddy()
+    }
+
+    private func saveBuddyPosition(_ origin: CGPoint) {
+        buddyPositions[configurationKey] = [Double(origin.x), Double(origin.y)]
+        defaults.set(buddyPositions, forKey: Keys.buddyPositions)
+    }
+
+    /// 메뉴 "Dock 친구 위치 초기화": 이 모니터 조합에서 옮긴 자리를 지우고 Dock 옆으로
+    func resetBuddyPosition() {
+        buddyPositions[configurationKey] = nil
+        defaults.set(buddyPositions, forKey: Keys.buddyPositions)
+        repositionBuddy()
+        Log.app.notice("Dock 친구 위치 초기화")
     }
 
     // MARK: 단축키
@@ -432,6 +550,9 @@ final class AppState {
                 Log.app.notice("Dock 위치 \(orientation.rawValue, privacy: .public) → 막기 \(orientation.movesBetweenDisplays ? "필요" : "쉼", privacy: .public)")
                 if orientation.movesBetweenDisplays { scheduleAutoMove(reason: "Dock이 아래로 돌아옴") }
             }
+            // Dock 방향을 먼저 반영한 뒤 자리를 잡는다 (Dock이 커지거나 옮겨졌을 수 있음)
+            repositionBuddy()
+            buddy?.checkFullScreen()
         }
 
         // 탭은 "권한 있음 + 막기 켜짐 + Dock이 아래"일 때만 돈다. 아니면 마우스 이동을 아예 받지 않는다.

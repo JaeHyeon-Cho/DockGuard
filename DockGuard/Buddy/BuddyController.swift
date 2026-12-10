@@ -1,0 +1,553 @@
+import AppKit
+import QuartzCore
+import SwiftUI
+
+/// Dock 친구 창을 만들고, 자리를 잡고, 없앤다.
+/// 꺼져 있을 때는 창도 화면도 만들지 않는다 (PLAN.md 11.1).
+@MainActor
+final class BuddyController {
+    /// 글자·불꽃이 튈 자리까지 포함한 크기 (그림은 96pt 기준)
+    static let baseSize = CGSize(width: 96, height: 96)
+
+    private var panel: NSPanel?
+    private var view: BuddyLayerView?
+    /// 크기 배율 (설정 ▸ Dock 친구 ▸ 크기)
+    private(set) var sizeScale: CGFloat = 1
+    private var opacity: CGFloat = 1
+    var size: CGSize { CGSize(width: Self.baseSize.width * sizeScale, height: Self.baseSize.height * sizeScale) }
+    var isShown: Bool { panel != nil }
+
+    /// 기분: 켜져 있을 때만 0.1초마다 입력 횟수를 읽어 정한다 (타이핑에 바로 반응하게).
+    static let tickInterval: TimeInterval = 0.1
+    private var brain = BuddyBrain(now: Date())
+    private var activity = ActivityMonitor()
+    private var timer: Timer?
+    var mood: BuddyMood { brain.mood }
+    /// 진단 정보용: 지금 타이핑 빠르기와, 켠 뒤 가장 빨랐던 빠르기 (초당 키 입력)
+    var typingRate: Double { brain.typingRate }
+    private(set) var peakTypingRate: Double = 0
+    /// 말풍선 한마디 차례 (같은 말이 연달아 나오지 않게)
+    private var lineIndex = Int.random(in: 0..<100)
+
+    /// 드래그하는 동안에는 자리 다시 잡기·기분 그림 바꾸기를 하지 않는다.
+    private var isDragging = false
+    /// 사용자가 드래그해서 놓은 자리 (Cocoa 좌표의 왼쪽 아래 점). 받은 쪽이 저장한다.
+    var onMoved: ((CGPoint) -> Void)?
+
+    /// 쉬는 이유. 하나라도 있으면 입력 확인·움직임을 멈추고, 전체 화면이면 숨기기까지 한다.
+    enum PauseReason: String { case locked, screensAsleep, systemAsleep, fullScreen }
+    private(set) var pauseReasons: Set<PauseReason> = []
+    var isPaused: Bool { !pauseReasons.isEmpty }
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+
+    /// 마지막으로 계산한 자리와 Dock 막대 (진단 정보용)
+    private(set) var lastFrame: CGRect?
+    private(set) var lastDockBar: CGRect?
+
+    func show() {
+        guard panel == nil else { return }
+        let panel = BuddyPanel(contentRect: CGRect(origin: .zero, size: size))
+        let view = BuddyLayerView(frame: CGRect(origin: .zero, size: size))
+        view.onClick = { [weak self] in self?.poke() }
+        view.onDragBegan = { [weak self] in self?.dragBegan() }
+        view.onDragEnded = { [weak self] origin in self?.dragEnded(at: origin) }
+        panel.contentView = view
+        panel.alphaValue = opacity
+        self.panel = panel
+        self.view = view
+        brain = BuddyBrain(now: Date())
+        activity = ActivityMonitor()
+        view.apply(mood: brain.mood, heat: brain.heat)
+        pauseReasons = []
+        panel.orderFrontRegardless()
+        startTimer()
+        observeSystem()
+        checkFullScreen()
+        Log.app.notice("Dock 친구 보임")
+    }
+
+    /// 크기·투명도를 바꾼다. 크기가 바뀌면 그림을 새 크기로 다시 그리려고 창을 새로 만든다.
+    func setAppearance(scale: CGFloat, opacity: CGFloat) {
+        self.opacity = opacity
+        panel?.alphaValue = opacity
+        guard scale != sizeScale else { return }
+        sizeScale = scale
+        lastFrame = nil
+        if panel != nil {
+            hide()
+            show()
+        }
+    }
+
+    func hide() {
+        guard let panel else { return }
+        timer?.invalidate()
+        timer = nil
+        for (center, token) in observers { center.removeObserver(token) }
+        observers = []
+        panel.orderOut(nil)
+        panel.contentView = nil
+        self.panel = nil
+        self.view = nil
+        Log.app.notice("Dock 친구 숨김")
+    }
+
+    /// 친구를 Dock이 있는 모니터(모르면 대상 모니터, 그것도 없으면 주 모니터)의 구석에 둔다.
+    /// - Parameter customOrigin: 사용자가 드래그해 놓은 자리. 있으면 Dock 옆 대신 그 자리(화면 안으로 맞춤).
+    func reposition(displays: [DisplayInfo], dockIndex: Int?, targetIndex: Int?, orientation: DockOrientation, corner: BuddyCorner, customOrigin: CGPoint? = nil) {
+        guard let panel, !isDragging else { return }
+        if let customOrigin,
+           let frame = BuddyPlacement.fitted(CGRect(origin: customOrigin, size: size), into: NSScreen.screens.map(\.frame)) {
+            lastDockBar = nil
+            guard frame != lastFrame else { return }
+            lastFrame = frame
+            panel.setFrame(frame, display: true)
+            return
+        }
+        let index = dockIndex ?? targetIndex ?? displays.firstIndex(where: \.isMain)
+        guard let index, displays.indices.contains(index),
+              let screen = NSScreen.screens.first(where: { screenNumber($0) == displays[index].id }),
+              let primary = NSScreen.screens.first(where: { $0.frame.origin == .zero })
+        else { return }
+
+        let dockBar = DockLocator.dockBarFrame().map { BuddyPlacement.cocoaRect(fromCG: $0, primaryHeight: primary.frame.height) }
+        let frame = BuddyPlacement.frame(
+            screen: screen.frame, visible: screen.visibleFrame, dockBar: dockBar,
+            orientation: orientation, corner: corner, size: size
+        )
+        lastDockBar = dockBar
+        guard frame != lastFrame else { return }
+        lastFrame = frame
+        panel.setFrame(frame, display: true)
+        Log.app.notice("Dock 친구 자리: \(String(describing: frame), privacy: .public) · Dock 막대: \(dockBar.map { String(describing: $0) } ?? "모름", privacy: .public)")
+    }
+
+    private func startTimer() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    // MARK: 쉬기 (화면 잠금·화면 꺼짐·잠자기·전체 화면)
+
+    private func observeSystem() {
+        let ws = NSWorkspace.shared.notificationCenter
+        let distributed = DistributedNotificationCenter.default()
+        func on(_ center: NotificationCenter, _ name: Notification.Name, _ action: @escaping @MainActor (BuddyController) -> Void) {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { action(self) } }
+            }
+            observers.append((center, token))
+        }
+        on(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.setPaused(.locked, true) }
+        on(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.setPaused(.locked, false) }
+        on(ws, NSWorkspace.screensDidSleepNotification) { $0.setPaused(.screensAsleep, true) }
+        on(ws, NSWorkspace.screensDidWakeNotification) { $0.setPaused(.screensAsleep, false) }
+        on(ws, NSWorkspace.willSleepNotification) { $0.setPaused(.systemAsleep, true) }
+        on(ws, NSWorkspace.didWakeNotification) { $0.setPaused(.systemAsleep, false) }
+        // 전체 화면은 앱·Space가 바뀔 때 바로, 그리고 AppState가 2초마다 checkFullScreen()으로 확인
+        on(ws, NSWorkspace.activeSpaceDidChangeNotification) { $0.checkFullScreen() }
+        on(ws, NSWorkspace.didActivateApplicationNotification) { $0.checkFullScreen() }
+    }
+
+    /// 친구가 있는 화면에 다른 앱이 전체 화면으로 떠 있으면 숨기고 쉰다.
+    func checkFullScreen() {
+        guard let panel, !isDragging else { return }
+        let center = CGPoint(x: panel.frame.midX, y: panel.frame.midY)
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.main,
+              let id = screenNumber(screen)
+        else { return }
+        let full = FullScreenDetector.isFullScreen(FullScreenDetector.currentWindows(), on: CGDisplayBounds(id),
+                                                   ownPID: ProcessInfo.processInfo.processIdentifier)
+        setPaused(.fullScreen, full)
+    }
+
+    private func setPaused(_ reason: PauseReason, _ on: Bool) {
+        guard let panel else { return }
+        let wasPaused = isPaused, wasHidden = pauseReasons.contains(.fullScreen)
+        if on { pauseReasons.insert(reason) } else { pauseReasons.remove(reason) }
+
+        let hidden = pauseReasons.contains(.fullScreen)
+        if hidden != wasHidden {
+            if hidden { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+        }
+        guard isPaused != wasPaused else { return }
+        if isPaused {
+            timer?.invalidate()
+            timer = nil
+            view?.pauseAnimations()
+        } else {
+            // 쉬는 동안 쌓인 입력 횟수는 반응하지 않게 새로 센다
+            activity = ActivityMonitor()
+            brain = BuddyBrain(now: Date())
+            view?.resumeAnimations()
+            view?.apply(mood: brain.mood, heat: brain.heat)
+            startTimer()
+        }
+        Log.app.notice("Dock 친구 \(self.isPaused ? "쉼" : "다시 움직임", privacy: .public) (\(self.pauseReasons.map(\.rawValue).sorted().joined(separator: ","), privacy: .public))")
+    }
+
+    private func tick() {
+        let (keys, clicks) = activity.read()
+        let changed = brain.update(keys: keys, clicks: clicks, now: Date())
+        peakTypingRate = max(peakTypingRate, brain.typingRate)
+        guard !isDragging else { return }   // 들려 있는 동안은 놀란 얼굴 그대로
+        if changed {
+            view?.apply(mood: brain.mood, heat: brain.heat)
+        }
+        // 타이핑 중에는 0.1초마다 앞발로 한 번 내려침 (그사이 여러 키를 눌러도 한 번)
+        if keys > 0, brain.mood == .excited { view?.strike() }
+    }
+
+    private func dragBegan() {
+        isDragging = true
+        view?.apply(mood: .surprised, heat: .normal)
+    }
+
+    private func dragEnded(at origin: CGPoint) {
+        isDragging = false
+        if let panel, let fitted = BuddyPlacement.fitted(CGRect(origin: origin, size: size), into: NSScreen.screens.map(\.frame)) {
+            panel.setFrame(fitted, display: true)
+            lastFrame = fitted
+            onMoved?(fitted.origin)
+            Log.app.notice("Dock 친구 옮김: \(String(describing: fitted), privacy: .public)")
+        }
+        view?.apply(mood: brain.mood, heat: brain.heat)
+    }
+
+    /// 친구를 클릭함 → 놀라면서 클릭 직전 기분에 맞는 한마디
+    private func poke() {
+        let (before, heat) = (brain.mood, brain.heat)
+        lineIndex += 1
+        view?.say(BuddyLines.line(mood: before, heat: heat, index: lineIndex))
+        if brain.poke(now: Date()) { view?.apply(mood: brain.mood, heat: brain.heat) }
+    }
+
+    private func screenNumber(_ screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+}
+
+/// 테두리 없는 투명 창. 포커스를 가져가지 않고, 모든 Space에 보인다.
+private final class BuddyPanel: NSPanel {
+    init(contentRect: CGRect) {
+        super.init(contentRect: contentRect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        // Dock 바로 위 레벨: Dock과 겹쳐도 가려지지 않게 (PLAN.md 11.4 실험 2에서 확인)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        isMovableByWindowBackground = false
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+/// 친구 화면: 부품 레이어(불꽃·머리·키보드·키 불빛·앞발·속도선·튀는 글자)를 겹친다.
+/// 부품 그림은 한 번씩만 이미지로 그리고, 움직임은 모두 Core Animation이 한다.
+/// (SwiftUI로 매 프레임 다시 그리면 CPU를 13%나 씀 — 2026-12-10 측정)
+private final class BuddyLayerView: NSView {
+    private let flames = CALayer(), head = CALayer(), keyboard = CALayer(), hotKeys = CALayer()
+    private let keyLight = [CALayer(), CALayer()]   // [왼쪽, 오른쪽]
+    private let paws = [CALayer(), CALayer()]
+    private let speedLines = [CALayer(), CALayer()]
+    private var sparks: [CATextLayer] = []
+    private var nextSpark = 0
+    private var nextLeft = true
+    private let bubble = CALayer()
+    private let bubbleText = CATextLayer()
+
+    private var mood: BuddyMood = .idle
+    private var heat: BuddyHeat = .normal
+    private var images: [BuddyPart: CGImage] = [:]
+    var onClick: (() -> Void)?
+    var onDragBegan: (() -> Void)?
+    var onDragEnded: ((CGPoint) -> Void)?
+    /// 누른 순간의 마우스·창 위치 (화면 좌표)
+    private var press: (mouse: CGPoint, origin: CGPoint)?
+    private var dragging = false
+    /// 이만큼 넘게 움직이면 클릭이 아니라 드래그
+    private static let dragThreshold: CGFloat = 3
+
+    private var u: CGFloat { bounds.width / 96 }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.backgroundColor = .clear
+        for l in [flames, head, keyboard, hotKeys] + keyLight + paws + speedLines {
+            l.frame = bounds
+            l.contentsGravity = .resizeAspect
+            layer?.addSublayer(l)
+        }
+        // 머리는 아래쪽 기준으로 숨쉬기
+        head.anchorPoint = CGPoint(x: 0.5, y: 0)
+        head.position = CGPoint(x: bounds.midX, y: 0)
+        // 말풍선: 머리 위 (평소엔 보이지 않음)
+        bubble.backgroundColor = NSColor.white.withAlphaComponent(0.96).cgColor
+        bubble.borderColor = NSColor(white: 0, alpha: 0.12).cgColor
+        bubble.borderWidth = 1
+        bubble.cornerRadius = 7 * u
+        bubble.opacity = 0
+        bubble.shadowOpacity = 0.15
+        bubble.shadowRadius = 2
+        bubble.shadowOffset = CGSize(width: 0, height: -1)
+        bubbleText.alignmentMode = .center
+        bubbleText.foregroundColor = NSColor(red: 0.22, green: 0.15, blue: 0.12, alpha: 1).cgColor
+        bubble.addSublayer(bubbleText)
+        for _ in 0..<8 {
+            let t = CATextLayer()
+            t.alignmentMode = .center
+            t.opacity = 0
+            t.frame = CGRect(x: 0, y: 0, width: 20 * u, height: 14 * u)
+            layer?.addSublayer(t)
+            sparks.append(t)
+        }
+        layer?.addSublayer(bubble)   // 맨 위
+        loadImages()
+    }
+
+    required init?(coder: NSCoder) { fatalError("코드로만 만든다") }
+
+    // 포커스 없는 창이라도 첫 클릭을 받는다
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        press = (NSEvent.mouseLocation, window.frame.origin)
+        dragging = false
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let press, let window else { return }
+        let now = NSEvent.mouseLocation
+        let dx = now.x - press.mouse.x, dy = now.y - press.mouse.y
+        if !dragging, hypot(dx, dy) > Self.dragThreshold {
+            dragging = true
+            onDragBegan?()
+        }
+        if dragging {
+            window.setFrameOrigin(CGPoint(x: press.origin.x + dx, y: press.origin.y + dy))
+        }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if dragging, let window {
+            onDragEnded?(window.frame.origin)
+        } else {
+            onClick?()
+        }
+        press = nil
+        dragging = false
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        images.removeAll()   // 화면 배율이 바뀌면 다시 그린다
+        loadImages()
+        apply(mood: mood, heat: heat)
+    }
+
+    private var scale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+
+    private func image(_ part: BuddyPart) -> CGImage? {
+        if let cached = images[part] { return cached }
+        let renderer = ImageRenderer(content: BuddyArtwork(part: part).frame(width: bounds.width, height: bounds.height))
+        renderer.scale = scale
+        let image = renderer.cgImage
+        images[part] = image
+        return image
+    }
+
+    private func loadImages() {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        keyboard.contents = image(.keyboard)
+        for i in 0..<2 {
+            keyLight[i].contents = image(.keyLight(left: i == 0))
+            keyLight[i].opacity = 0
+            paws[i].contents = image(.paw(left: i == 0))
+            speedLines[i].contents = image(.speedLines(left: i == 0))
+        }
+        for l in [flames, head, keyboard, hotKeys] + keyLight + paws + speedLines { l.contentsScale = scale }
+        for t in sparks { t.contentsScale = scale }
+        bubbleText.contentsScale = scale
+        CATransaction.commit()
+    }
+
+    private func face(for mood: BuddyMood, heat: BuddyHeat) -> BuddyFace {
+        switch mood {
+        case .idle: .normal
+        case .sleepy: .sleepy
+        case .surprised: .surprised
+        case .excited: heat == .blazing ? .intense : heat == .fast ? .focused : .normal
+        }
+    }
+
+    /// 기분·타이핑 세기에 맞는 그림과 움직임으로 바꾼다.
+    func apply(mood: BuddyMood, heat: BuddyHeat) {
+        let moodChanged = mood != self.mood
+        self.mood = mood
+        self.heat = heat
+
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        head.contents = image(.head(face(for: mood, heat: heat)))
+        if moodChanged { head.removeAllAnimations() }
+
+        // 폭발: 불꽃과 키보드 불빛을 두 장씩 번갈아
+        let blazing = mood == .excited && heat == .blazing
+        flames.isHidden = !blazing
+        hotKeys.isHidden = !blazing
+        if blazing {
+            if flames.animation(forKey: "flicker") == nil {
+                flames.add(flipping([image(.flames(frame: 0)), image(.flames(frame: 1))], period: 0.24), forKey: "flicker")
+                hotKeys.add(flipping([image(.hotKeys(frame: 0)), image(.hotKeys(frame: 1))], period: 0.3), forKey: "flicker")
+            }
+        } else {
+            flames.removeAllAnimations(); hotKeys.removeAllAnimations()
+        }
+
+        // 빠름 이상이 아니면 속도선 숨김
+        if !(mood == .excited && heat >= .fast) { speedLines.forEach { $0.opacity = 0 } }
+        // 타이핑이 아니면 두 발 모두 키보드 위로
+        if mood != .excited { paws.forEach { $0.transform = CATransform3DIdentity } }
+        CATransaction.commit()
+
+        guard moodChanged else { return }
+        switch mood {
+        case .idle:
+            head.add(breathing(duration: 1.8, amount: 0.04), forKey: "breath")
+            head.add(flipping([image(.head(.normal)), image(.head(.blink)), image(.head(.normal))], keyTimes: [0, 0.95, 0.975, 1], period: 4), forKey: "blink")
+        case .sleepy:
+            head.add(breathing(duration: 3.6, amount: 0.025), forKey: "breath")
+        case .surprised:
+            head.add(jump(height: 8 * u, duration: 0.3), forKey: "jump")
+        case .excited:
+            break   // 움직임은 strike()가 키 입력마다
+        }
+    }
+
+    /// 키 입력 한 번: 앞발을 번갈아 내려치고, 키에 불이 들어오고, 글자가 튄다.
+    func strike() {
+        let i = nextLeft ? 0 : 1, other = 1 - i
+        nextLeft.toggle()
+
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.06)
+        paws[i].transform = CATransform3DIdentity                                         // 내려침
+        paws[other].transform = CATransform3DMakeTranslation(0, BuddyGeometry.pawLift * u, 0)  // 다른 발은 듦
+        speedLines[i].opacity = 0
+        speedLines[other].opacity = heat >= .fast ? 1 : 0
+        CATransaction.commit()
+
+        // 누른 키 불빛
+        let flash = CABasicAnimation(keyPath: "opacity")
+        flash.fromValue = 1; flash.toValue = 0; flash.duration = 0.18
+        keyLight[i].add(flash, forKey: "flash")
+
+        // 튀는 글자 (실제로 친 글자가 아니라 정해 둔 글자 — 앱은 무엇을 쳤는지 모른다)
+        let spark = sparks[nextSpark]
+        nextSpark = (nextSpark + 1) % sparks.count
+        let pool: [String]
+        switch heat {
+        case .normal: pool = ["a", "s", "d", "f", "j", "k", "l", ";"]
+        case .fast: pool = ["!", "j", "k", "?", "f", "!"]
+        case .blazing: pool = ["✱", "!!", "💥", "!", "✱", "⚡︎"]
+        }
+        let side: CGFloat = i == 0 ? -1 : 1
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        spark.string = pool.randomElement()
+        spark.font = NSFont.systemFont(ofSize: 9 * u, weight: .heavy)
+        spark.fontSize = 9 * u
+        spark.foregroundColor = heat == .blazing ? NSColor(red: 1, green: 0.42, blue: 0.18, alpha: 1).cgColor
+                                                 : NSColor(red: 0.22, green: 0.15, blue: 0.12, alpha: 1).cgColor
+        let x = bounds.midX + side * (BuddyGeometry.sparkX + CGFloat.random(in: -2...2)) * u
+        spark.position = CGPoint(x: x, y: BuddyGeometry.sparkY * u)
+        CATransaction.commit()
+        let rise = CABasicAnimation(keyPath: "position.y")
+        rise.fromValue = BuddyGeometry.sparkY * u
+        rise.toValue = (BuddyGeometry.sparkY + 34) * u
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1; fade.toValue = 0
+        let group = CAAnimationGroup()
+        group.animations = [rise, fade]
+        group.duration = heat == .blazing ? 0.5 : 0.7
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        spark.add(group, forKey: "spark")
+    }
+
+    /// 모든 움직임을 그 자리에서 멈춘다 (Core Animation 시간을 멈춤).
+    func pauseAnimations() {
+        guard let root = layer, root.speed != 0 else { return }
+        let now = root.convertTime(CACurrentMediaTime(), from: nil)
+        root.speed = 0
+        root.timeOffset = now
+    }
+
+    func resumeAnimations() {
+        guard let root = layer, root.speed == 0 else { return }
+        let paused = root.timeOffset
+        root.speed = 1
+        root.timeOffset = 0
+        root.beginTime = 0
+        root.beginTime = root.convertTime(CACurrentMediaTime(), from: nil) - paused
+    }
+
+    /// 머리 위에 말풍선을 잠깐 띄운다 (약 2초).
+    func say(_ text: String) {
+        let font = NSFont.systemFont(ofSize: 9.5 * u, weight: .semibold)
+        let textSize = (text as NSString).size(withAttributes: [.font: font])
+        let width = min(bounds.width - 2 * u, ceil(textSize.width) + 12 * u)
+        let height = ceil(textSize.height) + 6 * u
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        bubble.frame = CGRect(x: bounds.midX - width / 2, y: bounds.height - height - 1 * u, width: width, height: height)
+        bubbleText.frame = CGRect(x: 4 * u, y: (height - ceil(textSize.height)) / 2 - 0.5 * u, width: width - 8 * u, height: ceil(textSize.height) + 1)
+        bubbleText.font = font
+        bubbleText.fontSize = 9.5 * u
+        bubbleText.string = text
+        bubbleText.truncationMode = .end
+        CATransaction.commit()
+
+        let show = CAKeyframeAnimation(keyPath: "opacity")
+        show.values = [0, 1, 1, 0]
+        show.keyTimes = [0, 0.06, 0.85, 1]
+        show.duration = 2.2
+        bubble.add(show, forKey: "say")
+        let pop = CAKeyframeAnimation(keyPath: "transform.scale")
+        pop.values = [0.7, 1.05, 1]
+        pop.keyTimes = [0, 0.05, 0.1]
+        pop.duration = 2.2
+        bubble.add(pop, forKey: "pop")
+    }
+
+    private func breathing(duration: CFTimeInterval, amount: Double) -> CAAnimation {
+        let a = CABasicAnimation(keyPath: "transform.scale.y")
+        a.fromValue = 1.0; a.toValue = 1.0 + amount
+        a.duration = duration; a.autoreverses = true; a.repeatCount = .infinity
+        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        return a
+    }
+
+    /// 그림을 번갈아 보여 주는 반복 애니메이션
+    private func flipping(_ images: [CGImage?], keyTimes: [NSNumber]? = nil, period: CFTimeInterval) -> CAAnimation {
+        let a = CAKeyframeAnimation(keyPath: "contents")
+        a.values = images.map { $0 as Any }
+        a.keyTimes = keyTimes ?? (0...images.count).map { NSNumber(value: Double($0) / Double(images.count)) }
+        a.calculationMode = .discrete
+        a.duration = period
+        a.repeatCount = .infinity
+        return a
+    }
+
+    private func jump(height: CGFloat, duration: CFTimeInterval) -> CAAnimation {
+        let a = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        a.values = [0, height, 0]
+        a.keyTimes = [0, 0.4, 1]
+        a.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeIn)]
+        a.duration = duration
+        return a
+    }
+}

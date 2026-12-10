@@ -45,6 +45,11 @@ struct MenuContent: View {
                 .disabled(state.isMovingDock)
         }
 
+        Toggle("Dock 친구 보이기", isOn: $state.buddyEnabled)
+        if state.buddyEnabled && state.hasCustomBuddyPosition {
+            Button("Dock 친구 위치 초기화") { state.resetBuddyPosition() }
+        }
+
         Divider()
         settingsMenu
         Button("업데이트 확인…") { state.checkForUpdates() }
@@ -118,6 +123,8 @@ struct MenuContent: View {
                 Text("⚠️ 자동 실행 설정 실패: \(error)")
             }
             Divider()
+            buddyMenu
+            Divider()
             Toggle("하루 한 번 자동으로 업데이트 확인", isOn: $state.autoCheckUpdates)
             Divider()
             Picker("언어", selection: $state.appLanguage) {
@@ -130,6 +137,26 @@ struct MenuContent: View {
                 Button("지금 다시 시작") { state.relaunch() }
             }
         }
+    }
+
+    private var buddyMenu: some View {
+        Menu("Dock 친구") {
+            Picker("크기", selection: $state.buddySize) {
+                ForEach(AppState.BuddySize.allCases) { Text(verbatim: $0.label).tag($0) }
+            }
+            Picker("투명도", selection: $state.buddyOpacity) {
+                ForEach(AppState.buddyOpacities, id: \.self) { Text(verbatim: "\(Int($0 * 100))%").tag($0) }
+            }
+            Picker("자리", selection: $state.buddyCorner) {
+                Text("Dock 오른쪽").tag(BuddyCorner.right)
+                Text("Dock 왼쪽").tag(BuddyCorner.left)
+            }
+            if state.hasCustomBuddyPosition {
+                Text("드래그해 옮긴 자리를 쓰는 중이에요")
+                Button("Dock 친구 위치 초기화") { state.resetBuddyPosition() }
+            }
+        }
+        .disabled(!state.buddyEnabled)
     }
 
     private var diagnostics: some View {
@@ -153,6 +180,12 @@ struct MenuContent: View {
             }
             Divider()
             Text("Dock 위치: \(state.dockLocation ?? String(localized: "알 수 없음"))")
+            if state.buddyEnabled {
+                Text(verbatim: "Dock 친구: \(Self.describe(state.buddyDiagnostics.frame)) · Dock 막대: \(Self.describe(state.buddyDiagnostics.dockBar))")
+                let rate = state.buddyDiagnostics.typingRate, peak = state.buddyDiagnostics.peakTypingRate
+                Text("타이핑 빠르기: 초당 \(rate.formatted(.number.precision(.fractionLength(1))))타 · 최고 \(peak.formatted(.number.precision(.fractionLength(1))))타 (\(Int(peak * 60))타/분)")
+                Text("빠름 초당 \(Int(BuddyBrain.fastRate))타 · 불꽃 초당 \(Int(BuddyBrain.blazingRate))타 (최근 \(Int(BuddyBrain.heatWindow))초 평균)")
+            }
             if let result = state.lastMoveResult {
                 Text("마지막 옮기기: \(result)")
             }
@@ -181,6 +214,11 @@ struct MenuContent: View {
             else { String(localized: "시작 중…") }
         case .failed: String(localized: "시작 실패")
         }
+    }
+
+    private static func describe(_ r: CGRect?) -> String {
+        guard let r else { return "-" }
+        return describe(r)
     }
 
     private static func describe(_ r: CGRect) -> String {

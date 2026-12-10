@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import CoreGraphics
 
 /// Dock이 지금 어느 모니터에 있는지 알아낸다. (PLAN.md 9.2 실험 3-1)
@@ -43,6 +44,37 @@ nonisolated enum DockLocator {
             else { return nil }
             return rect
         }
+    }
+
+    /// Dock 막대(아이콘이 놓인 부분)의 위치·크기 (CG 전역 좌표, 왼쪽 위 원점).
+    /// 손쉬운 사용 API로 Dock 앱의 목록 요소(AXList)를 읽는다. 권한이 없거나 못 찾으면 nil. (PLAN.md 11.4 실험 1)
+    static func dockBarFrame() -> CGRect? {
+        guard AXIsProcessTrusted(),
+              let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
+        else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.25)  // Dock이 바쁠 때 메인 스레드를 오래 붙잡지 않게
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXChildrenAttribute as CFString, &value) == .success,
+              let children = value as? [AXUIElement]
+        else { return nil }
+        for child in children {
+            var role: CFTypeRef?
+            AXUIElementCopyAttributeValue(child, kAXRoleAttribute as CFString, &role)
+            guard (role as? String) == (kAXListRole as String) else { continue }
+            var position: CFTypeRef?, size: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(child, kAXPositionAttribute as CFString, &position) == .success,
+                  AXUIElementCopyAttributeValue(child, kAXSizeAttribute as CFString, &size) == .success,
+                  let position, let size,
+                  CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID()
+            else { continue }
+            var origin = CGPoint.zero, extent = CGSize.zero
+            AXValueGetValue(position as! AXValue, .cgPoint, &origin)
+            AXValueGetValue(size as! AXValue, .cgSize, &extent)
+            guard extent.width > 0, extent.height > 0 else { continue }
+            return CGRect(origin: origin, size: extent)
+        }
+        return nil
     }
 
     /// Dock 창이 가장 많이 겹치는 모니터 (겹치는 넓이가 그 창의 절반 이상일 때만).
