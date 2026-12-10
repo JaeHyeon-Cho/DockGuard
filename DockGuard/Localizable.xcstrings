@@ -641,22 +641,6 @@
         }
       }
     },
-    "⚠️ 확인하지 못했어요: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⚠️ Couldn't check: %@"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⚠️ 확인하지 못했어요: %@"
-          }
-        }
-      }
-    },
     "✓ Claude Code에 연결됨": {
       "localizations": {
         "en": {
@@ -1025,22 +1009,6 @@
         }
       }
     },
-    "릴리스를 찾을 수 없음": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no release found"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "릴리스를 찾을 수 없음"
-          }
-        }
-      }
-    },
     "마지막 옮기기: %@": {
       "localizations": {
         "en": {
@@ -1361,38 +1329,6 @@
         }
       }
     },
-    "새 버전 %@ 있음 (맨 위에서 받기)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ is available (download at the top)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "새 버전 %@ 있음 (맨 위에서 받기)"
-          }
-        }
-      }
-    },
-    "서버 응답 %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "server responded %lld"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서버 응답 %lld"
-          }
-        }
-      }
-    },
     "설명 보기…": {
       "localizations": {
         "en": {
@@ -1697,22 +1633,6 @@
         }
       }
     },
-    "연결할 수 없음": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "can't connect"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "연결할 수 없음"
-          }
-        }
-      }
-    },
     "오늘도 화이팅!": {
       "localizations": {
         "en": {
@@ -1841,22 +1761,6 @@
         }
       }
     },
-    "요청이 많아 잠시 뒤 다시 시도": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "too many requests, try again later"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "요청이 많아 잠시 뒤 다시 시도"
-          }
-        }
-      }
-    },
     "유자 하나 드실래요?": {
       "localizations": {
         "en": {
@@ -1901,22 +1805,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "음냐… 5분만…"
-          }
-        }
-      }
-    },
-    "응답 형식 오류": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "unexpected response"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "응답 형식 오류"
           }
         }
       }
@@ -2061,22 +1949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "천천히 해도 돼요"
-          }
-        }
-      }
-    },
-    "최신 버전이에요 (%@)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're up to date (%@)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "최신 버전이에요 (%@)"
           }
         }
       }
@@ -2305,22 +2177,6 @@
         }
       }
     },
-    "확인 중…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "확인 중…"
-          }
-        }
-      }
-    },
     "확인해 주세요!": {
       "localizations": {
         "en": {
@@ -2349,22 +2205,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "훅 설정 복사 (직접 넣기)"
-          }
-        }
-      }
-    },
-    "🎉 새 버전 %@ 있음 — 받기…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "🎉 Version %@ Is Available — Download…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "🎉 새 버전 %@ 있음 — 받기…"
           }
         }
       }

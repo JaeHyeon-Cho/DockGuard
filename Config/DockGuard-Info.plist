@@ -15,5 +15,15 @@
 			</array>
 		</dict>
 	</array>
+	<!-- 업데이트 (Sparkle, 0.7부터, PLAN.md 16) -->
+	<!-- 버전 목록: 최신 릴리스에 첨부한 appcast.xml. 릴리스를 latest로 표시해야 이 주소가 새 버전을 가리킨다. -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/JaeHyeon-Cho/DockGuard/releases/latest/download/appcast.xml</string>
+	<!-- 업데이트 파일 서명 확인용 공개 키. 개인 키는 개발자 Mac의 로그인 키체인에만 있다 (docs/VERSIONING.md 4장). -->
+	<key>SUPublicEDKey</key>
+	<string>kFfPctd0gHcFM9Y8nvz+vKS+xmWfvsxR4H/CNTo/hAE=</string>
+	<!-- 자동 확인은 기본 꺼짐. 값이 있으면 Sparkle이 "자동으로 확인할까요?"를 따로 묻지 않는다. 설정 메뉴에서 켠다. -->
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
 </dict>
 </plist>

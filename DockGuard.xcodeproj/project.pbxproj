@@ -13,6 +13,10 @@
 		D0C0A00000000000000000C2 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXBuildFile section */
+		D0C0A00000000000000000D3 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D0C0A00000000000000000D2 /* Sparkle */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		D0C0A00000000000000000BD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -33,6 +37,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D0C0A00000000000000000D3 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,6 +98,9 @@
 				D0C0A00000000000000000A3 /* DockGuard */,
 			);
 			name = DockGuard;
+			packageProductDependencies = (
+				D0C0A00000000000000000D2 /* Sparkle */,
+			);
 			productName = DockGuard;
 			productReference = D0C0A00000000000000000A5 /* DockGuard.app */;
 			productType = "com.apple.product-type.application";
@@ -147,6 +155,9 @@
 			);
 			mainGroup = D0C0A00000000000000000A2;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D0C0A00000000000000000D1 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D0C0A00000000000000000A4 /* Products */;
 			projectDirPath = "";
@@ -358,6 +369,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D0C0A00000000000000000D1 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.10.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D0C0A00000000000000000D2 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D0C0A00000000000000000D1 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = D0C0A00000000000000000A1 /* Project object */;
 }

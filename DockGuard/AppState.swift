@@ -139,27 +139,19 @@ final class AppState {
     private(set) var hotKeyFailed = false
     private var hotKey: HotKey?
 
-    /// 하루 한 번 자동으로 새 버전 확인 (기본 꺼짐 — 끄면 앱은 네트워크를 전혀 쓰지 않는다)
+    /// 하루 한 번 자동으로 새 버전 확인 (기본 꺼짐 — 끄면 앱은 네트워크를 전혀 쓰지 않는다).
+    /// 확인·받기·설치는 Sparkle이 한다 (`AppUpdater`, 0.7부터).
     var autoCheckUpdates: Bool {
         didSet {
             guard loaded else { return }
             defaults.set(autoCheckUpdates, forKey: Keys.autoCheckUpdates)
+            updater?.automaticallyChecksForUpdates = autoCheckUpdates
             Log.app.notice("업데이트 자동 확인 \(self.autoCheckUpdates ? "켬" : "끔", privacy: .public)")
-            if autoCheckUpdates { checkForUpdatesIfDue() }
         }
     }
 
-    enum UpdateStatus: Equatable {
-        case idle, checking
-        case result(UpdateChecker.Result)
-    }
-    private(set) var updateStatus: UpdateStatus = .idle
-
-    /// 새 버전이 있으면 (버전, 페이지)
-    var availableUpdate: (version: String, page: URL)? {
-        if case .result(.available(let v, let page)) = updateStatus { return (v, page) }
-        return nil
-    }
+    /// Sparkle 업데이트. 테스트 호스트에서는 만들지 않는다.
+    private var updater: AppUpdater?
 
     /// 메뉴 언어. 시스템 설정을 따르거나 한국어·영어로 고정한다. 바꾸면 다시 시작해야 적용된다.
     enum AppLanguage: String, CaseIterable, Identifiable {
@@ -258,7 +250,6 @@ final class AppState {
         static let autoMoveDock = "autoMoveDock"
         static let hotKeyEnabled = "hotKeyEnabled"
         static let autoCheckUpdates = "autoCheckUpdates"
-        static let lastUpdateCheck = "lastUpdateCheck"
         static let appLanguage = "appLanguage"
         static let buddyEnabled = "buddyEnabled"
         static let buddyPositions = "buddyPositions"
@@ -314,7 +305,8 @@ final class AppState {
         updateHotKey()
         updateBuddy()
         refreshClaudeState(force: true)
-        startUpdateSchedule()
+        updater = AppUpdater()
+        updater?.automaticallyChecksForUpdates = autoCheckUpdates
         permissions.requestIfFirstLaunch()
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -390,38 +382,10 @@ final class AppState {
 
     // MARK: 새 버전 확인
 
-    static let autoCheckInterval: TimeInterval = 24 * 60 * 60
-    private var updateTimer: Timer?
-
-    /// 메뉴 "업데이트 확인…" — 누를 때만 네트워크를 쓴다.
+    /// 메뉴 "업데이트 확인…" — 누를 때만 네트워크를 쓴다. 새 버전이 있으면 Sparkle 창에서 바로 설치.
     func checkForUpdates() {
-        guard !isTestHost, updateStatus != .checking else { return }
-        updateStatus = .checking
-        Task {
-            let result = await UpdateChecker.check()
-            updateStatus = .result(result)
-            // 확인에 성공했을 때만 시각을 남긴다. 실패하면 자동 확인이 다음 1시간 점검 때 다시 시도한다.
-            if case .failed = result {} else { defaults.set(Date(), forKey: Keys.lastUpdateCheck) }
-            Log.app.notice("업데이트 확인: \(String(describing: result), privacy: .public)")
-        }
-    }
-
-    /// 자동 확인이 켜져 있고 마지막 확인 뒤 하루가 지났으면 확인한다.
-    private func checkForUpdatesIfDue() {
-        guard autoCheckUpdates else { return }
-        let last = defaults.object(forKey: Keys.lastUpdateCheck) as? Date ?? .distantPast
-        if Date().timeIntervalSince(last) >= Self.autoCheckInterval { checkForUpdates() }
-    }
-
-    /// 앱 시작 1분 뒤 한 번, 그 뒤 1시간마다 "하루 지났나" 확인 (자동 확인이 꺼져 있으면 아무것도 안 함).
-    private func startUpdateSchedule() {
-        Task {
-            try? await Task.sleep(for: .seconds(60))
-            checkForUpdatesIfDue()
-        }
-        updateTimer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkForUpdatesIfDue() }
-        }
+        Log.app.notice("업데이트 확인 (Sparkle)")
+        updater?.checkForUpdates()
     }
 
     // MARK: Dock 친구

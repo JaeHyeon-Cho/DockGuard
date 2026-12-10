@@ -21,7 +21,8 @@ DockGuard의 버전 번호, Git 태그, GitHub Release, 서명을 어떻게 맞�
 | 사용자에게 보이는 변화가 없음 (테스트, CI, 리팩터링만) | 올리지 않음 | — |
 
 - 1.0은 지인 외 사용자에게 널리 배포할 준비(공증 등)가 됐을 때 따로 정합니다.
-- **숫자와 점만 씁니다.** `0.3-beta`, `0.3rc1` 같은 꼬리는 쓰지 않습니다. 앱의 업데이트 확인(`UpdateChecker.isNewer`)은 숫자가 아닌 버전을 "알 수 없음"으로 처리해서 알림이 뜨지 않습니다.
+- **숫자와 점만 씁니다.** `0.3-beta`, `0.3rc1` 같은 꼬리는 쓰지 않습니다. 0.6까지의 업데이트 확인(`UpdateChecker.isNewer`)은 숫자가 아닌 버전을 "알 수 없음"으로 처리해서 알림이 뜨지 않습니다.
+- 0.7부터는 Sparkle이 **빌드 번호**(`CFBundleVersion` = appcast의 `sparkle:version`)로 새 버전인지 판단합니다. 그래서 빌드 번호를 꼭 늘려야 합니다.
 - 끝의 0은 같은 버전으로 봅니다 (`0.2` == `0.2.0`). 그러니 `0.2.0`처럼 쓰지 말고 `0.2`로 씁니다.
 
 ### 빌드 번호
@@ -56,9 +57,9 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 |---|---|
 | 태그 | `vX.Y` (위 규칙) |
 | 제목 | `DockGuard X.Y` |
-| 첨부 | `DockGuard-X.Y.zip` (`DockGuard.app` + `설치 안내.txt`), `DockGuard-X.Y.zip.sha256` |
+| 첨부 | `DockGuard-X.Y.zip` (`DockGuard.app` + `설치 안내.txt`), `DockGuard-X.Y.zip.sha256`, **`DockGuard-X.Y-update.zip`·`appcast.xml`** (Sparkle 업데이트용, 0.7부터) |
 | 설명 | 새 기능·개선, 설치, **업데이트하는 경우**(권한이 유지되는지), 개인정보, SHA-256 |
-| 상태 | 정식 배포는 초안·사전 출시로 두지 않음. 앱의 업데이트 확인은 `releases/latest`만 보므로, 초안·사전 출시는 알림에 잡히지 않음 |
+| 상태 | 정식 배포는 초안·사전 출시로 두지 않음. 앱의 업데이트 확인은 **최신(latest) 릴리스**만 봄: 0.6까지는 `releases/latest` API, 0.7부터는 `releases/latest/download/appcast.xml`. 초안·사전 출시는 잡히지 않음 |
 
 - 설명은 Markdown 원문을 붙여 넣습니다. 렌더링된 화면을 복사해 붙이면 HTML로 들어가 강조 상자 등이 깨집니다. (`gh release create --notes-file`을 쓰면 안전)
 - `Source code` 압축 파일은 GitHub가 자동으로 붙이며 지울 수 없습니다. 설명 맨 위에 "Assets에서 zip을 받으라"는 안내를 둡니다.
@@ -69,6 +70,14 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 - 서명 주체가 같아야 사용자가 새 버전을 덮어써도 손쉬운 사용 권한이 유지됩니다. 인증서를 바꾸는 버전에서는 릴리스 설명에 "권한을 한 번 다시 줘야 한다"고 적습니다.
 - 지금 인증서 만료: **2027-11-27**. 그 전에 갱신하고, 갱신 후 첫 배포에서 권한이 이어지는지 확인합니다.
 - Release 빌드는 Hardened Runtime이 켜져 있고 디버그용 권한(`get-task-allow`)이 없어야 합니다.
+
+### Sparkle 서명 키 (0.7부터)
+
+- 업데이트 파일은 EdDSA 키로 서명합니다. **개인 키는 이 Mac의 로그인 키체인에만** 있고(`generate_keys`가 만듦), 공개 키는 `Config/DockGuard-Info.plist`의 `SUPublicEDKey`에 있습니다.
+- 개인 키는 저장소·dist·채팅 어디에도 올리지 않습니다.
+- **키를 잃으면 이미 배포한 앱에 더는 업데이트를 보낼 수 없습니다** (공개 키가 앱에 박혀 있음). 안전한 곳에 따로 백업해 두세요:
+  `build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys -x <저장할 파일>` (다른 Mac에서는 `-f <파일>`로 가져오기)
+- 공개 키를 바꾸면, 바꾼 버전은 사용자가 한 번 직접 내려받아 덮어써야 합니다.
 
 ## 5. 배포 순서
 
@@ -102,15 +111,21 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
    ditto -c -k --norsrc --keepParent dist/DockGuard dist/DockGuard-X.Y.zip
    (cd dist && shasum -a 256 DockGuard-X.Y.zip > DockGuard-X.Y.zip.sha256)
    ```
+   Sparkle 업데이트용 zip과 `appcast.xml` (업데이트 창에 보일 짧은 설명을 HTML로 써서 넘김, 키체인 접근을 물으면 허용):
+   ```bash
+   scripts/make-appcast.sh "$B" dist/update-notes-X.Y.html   # → dist/DockGuard-X.Y-update.zip, dist/appcast.xml
+   ```
 8. 태그와 Release 만들기
    ```bash
    gh release create vX.Y dist/DockGuard-X.Y.zip dist/DockGuard-X.Y.zip.sha256 \
+     dist/DockGuard-X.Y-update.zip dist/appcast.xml \
      --target main --title "DockGuard X.Y" --notes-file dist/RELEASE_NOTES-X.Y.md --latest
    ```
 9. 확인
    - 올라간 zip을 내려받아 SHA-256이 같은지
    - 태그가 `main`의 버전 커밋을 가리키는지
-   - `https://api.github.com/repos/JaeHyeon-Cho/DockGuard/releases/latest`의 `tag_name`이 새 버전인지 (이전 버전 앱이 업데이트 알림을 받는지)
+   - `https://api.github.com/repos/JaeHyeon-Cho/DockGuard/releases/latest`의 `tag_name`이 새 버전인지 (0.6까지의 앱이 업데이트 알림을 받는지)
+   - `https://github.com/JaeHyeon-Cho/DockGuard/releases/latest/download/appcast.xml`이 새 버전(빌드 번호)을 가리키는지 (0.7부터의 앱이 Sparkle로 업데이트하는지)
 
 ## 6. 지금까지
 

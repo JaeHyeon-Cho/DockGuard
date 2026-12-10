@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 /// 메뉴 구성
-/// - 맨 위: 새 버전 알림, 바로 손봐야 하는 문제
+/// - 맨 위: 바로 손봐야 하는 문제
 /// - 자주 쓰는 것: Dock 고정, Dock 둘 모니터, Dock 옮기기
 /// - 설정 하위 메뉴: 한 번 정하면 잘 안 바꾸는 옵션
 /// - 업데이트 확인, 진단 정보, 종료
@@ -38,10 +38,6 @@ struct MenuContent: View {
     @Bindable var state: AppState
 
     var body: some View {
-        if let update = state.availableUpdate {
-            Button("🎉 새 버전 \(update.version) 있음 — 받기…") { NSWorkspace.shared.open(update.page) }
-            Divider()
-        }
         problems
 
         Toggle("Dock 고정", isOn: $state.enabled)
@@ -69,10 +65,6 @@ struct MenuContent: View {
         Divider()
         settingsMenu
         Button("업데이트 확인…") { state.checkForUpdates() }
-            .disabled(state.updateStatus == .checking)
-        if let text = updateStatusText {
-            Text(text)
-        }
         diagnostics
 
         Divider()
@@ -210,7 +202,7 @@ struct MenuContent: View {
 
     private var diagnostics: some View {
         Menu("진단 정보") {
-            Text(verbatim: "DockGuard \(UpdateChecker.currentVersion)")
+            Text(verbatim: "DockGuard \(AppUpdater.currentVersion)")
             Text("커서 감시: \(tapStateText)")
             Text("받은 이벤트 \(state.stats.events) · 막은 횟수 \(state.stats.blocks)")
             Text("탭 재활성화 \(state.stats.reenables) · 탭 재생성 \(state.stats.restarts)")
@@ -241,16 +233,6 @@ struct MenuContent: View {
             }
             Divider()
             Button("모니터 다시 읽기") { state.updateLayout() }
-        }
-    }
-
-    private var updateStatusText: String? {
-        switch state.updateStatus {
-        case .idle: nil
-        case .checking: String(localized: "확인 중…")
-        case .result(.upToDate(let current)): String(localized: "최신 버전이에요 (\(current))")
-        case .result(.available(let version, _)): String(localized: "새 버전 \(version) 있음 (맨 위에서 받기)")
-        case .result(.failed(let reason)): String(localized: "⚠️ 확인하지 못했어요: \(reason)")
         }
     }
 
