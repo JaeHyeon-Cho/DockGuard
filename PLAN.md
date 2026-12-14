@@ -759,6 +759,8 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **0.11 배포 준비** (2026-12-14) — 사용자가 21~23절(강아지, 밥상, 핑크 키보드) 배포를 요청. 버전 0.11(빌드 12, 새 펫·물건 → 부 버전). 강아지는 사용자가 화면 확인, 밥상·핑크 키보드 화면 확인은 배포 뒤 사용하면서.
 
+**0.11 배포** (2026-12-14) — PR #10 CI 통과 → `main`에 합침(`75c1901`). `main`에서 새로 테스트 128개 통과, Release 빌드 서명·Hardened Runtime·개인 팀·0.11(빌드 12)·x86_64+arm64 확인. 이 Mac에 설치, "손쉬운 사용 권한: 허용됨". `DockGuard-0.11.zip` SHA-256 `82b7aa43a68328a39c1c1131e2d01a9ee45cc759a01fd9c13e594bcd6378b44e`, 업데이트 zip 서명 검증. Release `v0.11`: 내려받은 zip 체크섬 일치, 태그 = `main` `75c1901`, API latest `v0.11`, 실제 appcast 빌드 12.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
