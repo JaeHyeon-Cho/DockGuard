@@ -39,9 +39,9 @@ pkill -x DockGuard; ditto build/DerivedData/Build/Products/Release/DockGuard.app
 
 ## 두드릴 물건 추가
 
-물건(키보드·피아노·드럼·다다미)은 펫과 따로 고른다 (`DockGuard/Buddy/BuddyProp.swift`).
+물건(키보드·핑크 키보드·피아노·드럼·다다미·밥상)은 펫과 따로 고른다 (`DockGuard/Buddy/BuddyProp.swift`).
 
-1. `DockGuard/Buddy/Props/`에 `BuddyProp`을 따르는 타입을 만든다. `KeyboardProp`이 본보기. 그림은 `keyboardRect` 둘레에.
+1. `DockGuard/Buddy/Props/`에 `BuddyProp`을 따르는 타입을 만든다. `KeyboardProp`이 본보기 (색만 다른 키보드는 `KeyboardProp.Palette`로). 그림은 `keyboardRect` 둘레에.
 2. `BuddyProps.all`에 한 줄 추가한다 (메뉴 순서, 첫 번째가 기본). 이름을 xcstrings에.
 3. `BuddyPropTests`가 ID·이름·튀는 글자·클릭 자리·왼발/오른발을 검사한다.
 

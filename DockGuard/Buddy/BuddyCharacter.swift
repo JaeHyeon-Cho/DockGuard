@@ -71,6 +71,7 @@ nonisolated enum BuddyCharacters {
         CatBuddy(),
         CapybaraBuddy(),
         GuineaPigBuddy(),
+        PuppyBuddy(),
     ]
 
     static var defaultCharacter: any BuddyCharacter { all[0] }
