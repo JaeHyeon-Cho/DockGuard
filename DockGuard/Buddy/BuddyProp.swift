@@ -54,9 +54,11 @@ nonisolated enum BuddyProps {
     /// 메뉴에 보이는 순서. 첫 번째가 기본값.
     static let all: [any BuddyProp] = [
         KeyboardProp(),
+        KeyboardProp.pinkKeyboard,
         PianoProp(),
         DrumProp(),
         TatamiProp(),
+        TableProp(),
     ]
 
     static var defaultProp: any BuddyProp { all[0] }
