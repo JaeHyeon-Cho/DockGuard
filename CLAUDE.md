@@ -52,7 +52,7 @@ pkill -x DockGuard; ditto build/DerivedData/Build/Products/Release/DockGuard.app
 - **테스트**: 테스트 호스트에서는 `AppState`가 이벤트 탭·단축키·Dock 옮기기·권한 요청을 하지 않는다(`isTestHost`). 지역화된 문구를 비교하는 테스트는 `String(localized:)`로 기대값을 만들어 언어와 상관없이 통과하게 한다 (CI는 영어 환경).
 - **xcstrings를 스크립트로 고칠 때**: `json.dumps(d, ensure_ascii=False, indent=2, separators=(',', ': '))`로, 끝 줄바꿈 없이 저장한다. 키를 정렬하거나 기본 서식을 쓰면 파일 전체가 바뀐다.
 - **새 파일**: 소스 폴더는 Xcode 동기화 폴더라서, 새 `.swift` 파일은 `project.pbxproj`를 고치지 않아도 빌드에 들어간다.
-- **그림 확인**: 임시 테스트에서 `ImageRenderer(BuddyArtwork(...))`로 PNG를 뽑아 본 뒤 테스트 파일은 지운다 (커밋하지 않음).
+- **그림 확인**: 임시 테스트에서 `ImageRenderer(BuddyArtwork(...))`로 PNG를 뽑아 본 뒤 테스트 파일은 지운다 (커밋하지 않음). 겹칠 때는 앱과 같은 순서(머리 → 물건 → 앞발)로. 손그림 펫의 흔들린 선은 `BuddySketch`.
 - **동시성**: 앱 타깃 기본 격리는 MainActor. 이벤트 탭 콜백·C 콜백 쪽 코드는 `nonisolated`, 공유 상태는 `Mutex`/`Atomic`.
 - **기록**: 단계를 마치면 `PLAN.md`에 무엇을 했고 무엇을 확인했는지(수동 확인 여부 포함) 적는다.
 - 문서·주석·커밋 메시지는 한국어.
