@@ -773,6 +773,8 @@ Dock 옆에 작은 캐릭터가 앉아서 타이핑·클릭에 반응하는 기�
 
 **0.12 배포 준비** (2026-12-15) — 사용자가 24절(사나운 치와와) 배포를 요청. 버전 0.12(빌드 13, 새 펫 → 부 버전). 화면 확인은 배포 뒤 사용하면서.
 
+**0.12 배포** (2026-12-15) — PR #11 CI 통과 → `main`에 합침(`584fc57`). `main`에서 새로 테스트 128개 통과, Release 빌드 서명·Hardened Runtime·개인 팀·0.12(빌드 13)·x86_64+arm64 확인. 이 Mac에 설치, "손쉬운 사용 권한: 허용됨". `DockGuard-0.12.zip` SHA-256 `1fec1ff8f7a112257890d2bc3fd345caa8385ef14b6550c42ed48651a29c10ca`, 업데이트 zip 서명 검증. Release `v0.12`: 내려받은 zip 체크섬 일치, 태그 = `main` `584fc57`, API latest `v0.12`, 실제 appcast 빌드 13.
+
 ## 참고
 
 - DockLock Lite (Mac App Store): https://apps.apple.com/app/docklock-lite/id6741814079
