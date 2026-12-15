@@ -144,3 +144,4 @@ grep -c "CURRENT_PROJECT_VERSION = 4;" DockGuard.xcodeproj/project.pbxproj    # 
 | 0.10 | 11 | `v0.10` | 개인 | Dock 친구: 두드릴 것(키보드·피아노·드럼·다다미), 펫 오른쪽 클릭 메뉴 |
 | 0.11 | 12 | `v0.11` | 개인 | Dock 친구: 네 번째 펫 강아지, 두드릴 것에 밥상·핑크 키보드 |
 | 0.12 | 13 | `v0.12` | 개인 | Dock 친구: 다섯 번째 펫 사나운 치와와 |
+| 0.13 | 14 | `v0.13` | 개인 | Dock 친구: 손그림 치와와 두 마리(정택ver.·JHver.) |
